@@ -124,7 +124,7 @@ SQLite database at `~/Library/Application Support/Wisp/wisp.sqlite` managed with
 - Repo rules: None exist yet; Step 1 creates `AGENTS.md` to record Command Line Tools / SwiftPM constraints (`xcodebuild` not active), build/test commands, calm and privacy-by-default rules, and commit/branch conventions.
 
 ## Steps
-- [ ] 1. Scaffold SwiftPM project, `Wisp.app` bundler, and `AGENTS.md` (MR)
+- [x] 1. Scaffold SwiftPM project, `Wisp.app` bundler, and `AGENTS.md` (MR)
   - Done when: `Package.swift` targets macOS 15+ with core dependencies (`swift-nio-imap`, `swift-nio-transport-services`, `GRDB.swift`), the packaging script produces a launchable ad-hoc-signed `Wisp.app` with an empty window, and `AGENTS.md` documents repo rules and build/test commands (story 9).
   - Checks: `swift build && swift test && ./scripts/package-app.sh`
 - [ ] 2. Local storage (`MailStore`), Keychain secrets, and FTS5 search (MR)
