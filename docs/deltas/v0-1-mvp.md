@@ -127,7 +127,7 @@ SQLite database at `~/Library/Application Support/Wisp/wisp.sqlite` managed with
 - [x] 1. Scaffold SwiftPM project, `Wisp.app` bundler, and `AGENTS.md` (MR)
   - Done when: `Package.swift` targets macOS 15+ with core dependencies (`swift-nio-imap`, `swift-nio-transport-services`, `GRDB.swift`), the packaging script produces a launchable ad-hoc-signed `Wisp.app` with an empty window, and `AGENTS.md` documents repo rules and build/test commands (story 9).
   - Checks: `swift build && swift test && ./scripts/package-app.sh`
-- [ ] 2. Local storage (`MailStore`), Keychain secrets, and FTS5 search (MR)
+- [x] 2. Local storage (`MailStore`), Keychain secrets, and FTS5 search (MR)
   - Needs: 1
   - Done when: GRDB migrations create all tables and `messages_fts`, `MailStore` supports reactive observations and FTS5 search over sender/subject/body, Keychain wrapper stores/reads/deletes account passwords by `account.id`, and unit tests pass (stories 1, 7).
   - Checks: `swift test`
