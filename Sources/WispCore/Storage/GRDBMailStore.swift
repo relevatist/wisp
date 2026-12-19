@@ -235,6 +235,19 @@ public final class GRDBMailStore: MailStore, Sendable {
         }
     }
 
+    public func deleteMailboxes(ids: [Int64]) async throws {
+        guard !ids.isEmpty else { return }
+        try await dbWriter.write { db in
+            // Delete messages explicitly first so SQLite triggers keep messages_fts in sync.
+            try Message
+                .filter(ids.contains(Column("mailboxId")))
+                .deleteAll(db)
+            try Mailbox
+                .filter(ids.contains(Column("id")))
+                .deleteAll(db)
+        }
+    }
+
     public func fetchMailboxes(accountId: UUID) async throws -> [Mailbox] {
         try await dbWriter.read { db in
             try Mailbox

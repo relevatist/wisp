@@ -8,6 +8,18 @@ public enum MailboxRole: String, Codable, Sendable, Equatable, Hashable, CaseIte
     case drafts
     case junk
     case custom
+
+    public var sortOrder: Int {
+        switch self {
+        case .inbox: return 0
+        case .sent: return 1
+        case .drafts: return 2
+        case .archive: return 3
+        case .trash: return 4
+        case .junk: return 5
+        case .custom: return 6
+        }
+    }
 }
 
 public struct Mailbox: Identifiable, Codable, Sendable, Equatable, Hashable {
@@ -35,6 +47,15 @@ public struct Mailbox: Identifiable, Codable, Sendable, Equatable, Hashable {
         self.uidValidity = uidValidity
         self.lastSyncedUid = lastSyncedUid
         self.lowestSyncedUid = lowestSyncedUid
+    }
+
+    public static func sortedByPriority(_ mailboxes: [Mailbox]) -> [Mailbox] {
+        mailboxes.sorted { lhs, rhs in
+            if lhs.role.sortOrder != rhs.role.sortOrder {
+                return lhs.role.sortOrder < rhs.role.sortOrder
+            }
+            return lhs.imapName.localizedCaseInsensitiveCompare(rhs.imapName) == .orderedAscending
+        }
     }
 }
 

@@ -7,6 +7,7 @@ public protocol MailStore: Sendable {
     func observeAccounts() -> AsyncThrowingStream<[Account], Error>
 
     func upsertMailboxes(_ mailboxes: [Mailbox], accountId: UUID) async throws
+    func deleteMailboxes(ids: [Int64]) async throws
     func fetchMailboxes(accountId: UUID) async throws -> [Mailbox]
     func observeMailboxes(accountId: UUID?) -> AsyncThrowingStream<[Mailbox], Error>
     func resetMailboxCache(mailboxId: Int64, uidValidity: UInt32?) async throws

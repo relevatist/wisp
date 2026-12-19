@@ -343,12 +343,17 @@ public actor NIOIMAPClient: IMAPClient {
 
             for response in responses {
                 if case .untagged(.mailboxData(.status(_, let status))) = response {
-                    return MailboxStatus(
+                    let mailboxStatus = MailboxStatus(
                         uidValidity: status.uidValidity.map { UInt32($0) } ?? 0,
                         uidNext: status.nextUID?.rawValue ?? 1,
                         messageCount: status.messageCount ?? 0,
                         unseenCount: status.unseenCount ?? 0
                     )
+                    if selectedMailbox == mailbox && selectedUIDValidity != mailboxStatus.uidValidity {
+                        selectedMailbox = nil
+                        selectedUIDValidity = nil
+                    }
+                    return mailboxStatus
                 }
             }
             throw IMAPError.invalidResponse("Missing STATUS response for mailbox \(mailbox)")

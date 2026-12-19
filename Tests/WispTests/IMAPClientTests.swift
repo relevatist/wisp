@@ -600,4 +600,47 @@ struct IMAPClientTests {
         // Connection should only have been established once despite 3 concurrent calls.
         #expect(connectCount.withLock { $0 } == 1)
     }
+
+    @Test("Re-selects mailbox when STATUS reports a new UIDVALIDITY on a reused client")
+    func reselectsMailboxWhenStatusUIDValidityChanges() async throws {
+        let currentUIDValidity = LockedBox<UInt32>(100)
+        let examineCount = LockedBox(0)
+
+        let client = makeScriptedIMAPClient(
+            greeting: "* OK [CAPABILITY IMAP4rev1] Ready"
+        ) { tag, rest in
+            let upper = rest.uppercased()
+            let validity = currentUIDValidity.withLock { $0 }
+            if upper.hasPrefix("LOGIN ") {
+                return ["\(tag) OK LOGIN completed"]
+            } else if upper.hasPrefix("STATUS ") {
+                return [
+                    "* STATUS INBOX (UIDVALIDITY \(validity) UIDNEXT 2 MESSAGES 1 UNSEEN 0)",
+                    "\(tag) OK STATUS completed",
+                ]
+            } else if upper.hasPrefix("EXAMINE ") {
+                examineCount.withLock { $0 += 1 }
+                return [
+                    "* OK [UIDVALIDITY \(validity)] OK",
+                    "\(tag) OK EXAMINE completed",
+                ]
+            } else if upper.hasPrefix("UID FETCH ") {
+                return ["\(tag) OK UID FETCH completed"]
+            }
+            return ["\(tag) OK"]
+        }
+
+        let first = try await client.fetchEnvelopes(mailbox: "INBOX", uidRange: 1...1)
+        #expect(first.uidValidity == 100)
+        #expect(examineCount.withLock { $0 } == 1)
+
+        // Server rotates UIDVALIDITY; STATUS on the reused client must invalidate cached selection.
+        currentUIDValidity.withLock { $0 = 200 }
+        let status = try await client.mailboxStatus(mailbox: "INBOX")
+        #expect(status.uidValidity == 200)
+
+        let second = try await client.fetchEnvelopes(mailbox: "INBOX", uidRange: 1...1)
+        #expect(second.uidValidity == 200)
+        #expect(examineCount.withLock { $0 } == 2)
+    }
 }

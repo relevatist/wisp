@@ -1,6 +1,8 @@
 import Foundation
 
 public protocol IMAPClient: Sendable {
+    func verifyConnection() async throws
+    func disconnect() async
     func listMailboxes() async throws -> [RemoteMailbox]
     func mailboxStatus(mailbox: String) async throws -> MailboxStatus
     func fetchEnvelopes(mailbox: String, uidRange: ClosedRange<UInt32>) async throws -> (uidValidity: UInt32, envelopes: [RemoteEnvelope])
@@ -10,4 +12,12 @@ public protocol IMAPClient: Sendable {
     func move(mailbox: String, uids: [UInt32], to destination: String) async throws
     func delete(mailbox: String, uids: [UInt32]) async throws
     func append(mailbox: String, rawMessage: Data, flags: MessageFlags) async throws
+}
+
+public extension IMAPClient {
+    func verifyConnection() async throws {
+        _ = try await listMailboxes()
+    }
+
+    func disconnect() async {}
 }

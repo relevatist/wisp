@@ -135,7 +135,7 @@ SQLite database at `~/Library/Application Support/Wisp/wisp.sqlite` managed with
   - Needs: 1
   - Done when: RFC 5322/MIME parser extracts plain/HTML bodies and attachment parts, MIME builder creates plain-text messages with attachments, `IMAPClient` and `SMTPClient` support IMAPS/STARTTLS and SMTPS/STARTTLS with `AUTH PLAIN`/`LOGIN`, and unit/protocol tests pass (stories 1, 3, 4, 5).
   - Checks: `swift test`
-- [ ] 4. Sync engine and multi-account onboarding (MR)
+- [x] 4. Sync engine and multi-account onboarding (MR)
   - Needs: 2, 3
   - Done when: users can add, edit, test connection, and remove multiple accounts; `SyncEngine` discovers mailboxes (`SPECIAL-USE` + fallback), runs progressive sync (newest 200 first, then ~500-envelope backfill yielding to interactive work), handles `UIDVALIDITY` resets, and supports manual refresh plus 5-minute periodic polling without notifications or Dock badges (stories 1, 2).
   - Checks: `swift build && swift test`
