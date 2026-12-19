@@ -131,7 +131,7 @@ SQLite database at `~/Library/Application Support/Wisp/wisp.sqlite` managed with
   - Needs: 1
   - Done when: GRDB migrations create all tables and `messages_fts`, `MailStore` supports reactive observations and FTS5 search over sender/subject/body, Keychain wrapper stores/reads/deletes account passwords by `account.id`, and unit tests pass (stories 1, 7).
   - Checks: `swift test`
-- [ ] 3. MIME parser/builder and IMAP/SMTP transport clients (MR)
+- [x] 3. MIME parser/builder and IMAP/SMTP transport clients (MR)
   - Needs: 1
   - Done when: RFC 5322/MIME parser extracts plain/HTML bodies and attachment parts, MIME builder creates plain-text messages with attachments, `IMAPClient` and `SMTPClient` support IMAPS/STARTTLS and SMTPS/STARTTLS with `AUTH PLAIN`/`LOGIN`, and unit/protocol tests pass (stories 1, 3, 4, 5).
   - Checks: `swift test`
