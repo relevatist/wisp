@@ -4,6 +4,8 @@ import WispCore
 struct SidebarView: View {
     let appModel: AppModel
 
+    @ViewState private var collapsedGroupKeys: Set<String> = []
+
     private var selectionBinding: Binding<SidebarSelection?> {
         Binding(
             get: { appModel.sidebarSelection },
@@ -30,12 +32,30 @@ struct SidebarView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     } else {
-                        ForEach(accountMailboxes, id: \.imapName) { mailbox in
+                        let hierarchy = MailboxHierarchy.build(from: accountMailboxes)
+
+                        ForEach(hierarchy.standardMailboxes, id: \.imapName) { mailbox in
                             Label(
-                                displayLabel(for: mailbox, in: accountMailboxes),
-                                systemImage: mailbox.role.systemImageName
+                                mailbox.displayName(in: accountMailboxes),
+                                systemImage: mailbox.systemImageName
                             )
                             .tag(SidebarSelection.mailbox(mailbox))
+                        }
+
+                        ForEach(hierarchy.topLevelCustomMailboxes, id: \.imapName) { mailbox in
+                            Label(
+                                mailbox.displayName(in: accountMailboxes),
+                                systemImage: mailbox.systemImageName
+                            )
+                            .tag(SidebarSelection.mailbox(mailbox))
+                        }
+
+                        ForEach(hierarchy.groups) { group in
+                            MailboxTreeNodeView(
+                                node: group,
+                                accountId: account.id,
+                                collapsedGroupKeys: $collapsedGroupKeys
+                            )
                         }
                     }
                 }
@@ -43,16 +63,83 @@ struct SidebarView: View {
         }
         .listStyle(.sidebar)
     }
+}
 
-    private func displayLabel(for mailbox: Mailbox, in accountMailboxes: [Mailbox]) -> String {
-        if mailbox.role == .custom {
-            return mailbox.imapName
+private struct MailboxTreeNodeView: View {
+    let node: MailboxTreeNode
+    let accountId: UUID
+    @Binding var collapsedGroupKeys: Set<String>
+
+    private var isExpandedBinding: Binding<Bool> {
+        let key = "\(accountId.uuidString):\(node.id)"
+        return Binding(
+            get: { !collapsedGroupKeys.contains(key) },
+            set: { expanded in
+                if expanded {
+                    collapsedGroupKeys.remove(key)
+                } else {
+                    collapsedGroupKeys.insert(key)
+                }
+            }
+        )
+    }
+
+    var body: some View {
+        if node.children.isEmpty {
+            if let mailbox = node.mailbox {
+                Label(node.name, systemImage: mailbox.systemImageName)
+                    .tag(SidebarSelection.mailbox(mailbox))
+            }
+        } else if let mailbox = node.mailbox {
+            DisclosureGroup(isExpanded: isExpandedBinding) {
+                ForEach(node.children) { child in
+                    MailboxTreeNodeView(
+                        node: child,
+                        accountId: accountId,
+                        collapsedGroupKeys: $collapsedGroupKeys
+                    )
+                }
+            } label: {
+                Label(node.name, systemImage: mailbox.systemImageName)
+            }
+            .tag(SidebarSelection.mailbox(mailbox))
+        } else {
+            DisclosureGroup(isExpanded: isExpandedBinding) {
+                ForEach(node.children) { child in
+                    MailboxTreeNodeView(
+                        node: child,
+                        accountId: accountId,
+                        collapsedGroupKeys: $collapsedGroupKeys
+                    )
+                }
+            } label: {
+                Text(node.name)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.secondary)
+            }
         }
-        let sameRoleCount = accountMailboxes.filter { $0.role == mailbox.role }.count
-        if sameRoleCount > 1 {
-            return mailbox.imapName
+    }
+}
+
+extension MailboxIconKind {
+    var systemImageName: String {
+        switch self {
+        case .inbox: return "tray"
+        case .sent: return "paperplane"
+        case .archive: return "archivebox"
+        case .trash: return "trash"
+        case .drafts: return "doc.text"
+        case .junk: return "xmark.bin"
+        case .starred: return "star"
+        case .label: return "tag"
+        case .folder: return "folder"
         }
-        return appModel.mailboxDisplayName(mailbox)
+    }
+}
+
+extension Mailbox {
+    var systemImageName: String {
+        iconKind.systemImageName
     }
 }
 

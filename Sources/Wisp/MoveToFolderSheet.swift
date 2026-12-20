@@ -115,7 +115,7 @@ struct MoveToFolderSheet: View {
     private func folderRow(_ mailbox: Mailbox, isSelected: Bool) -> some View {
         let displayName = appModel.mailboxDisplayName(mailbox)
         return HStack(spacing: 8) {
-            Image(systemName: mailbox.role.systemImageName)
+            Image(systemName: mailbox.systemImageName)
                 .foregroundStyle(.secondary)
                 .frame(width: 16)
             Text(displayName)

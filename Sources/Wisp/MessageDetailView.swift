@@ -78,89 +78,94 @@ struct MessageDetailView: View {
     private func actionBar(for message: Message) -> some View {
         let moveTargets = appModel.moveTargetsForSelectedMessage()
 
-        return HStack(spacing: 6) {
-            Button {
-                appModel.startReply(replyAll: false)
-            } label: {
-                Label("Reply", systemImage: "arrowshape.turn.up.left")
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-
-            Button {
-                appModel.startReply(replyAll: true)
-            } label: {
-                Label("Reply All", systemImage: "arrowshape.turn.up.left.2")
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-
-            Button {
-                appModel.startForward()
-            } label: {
-                Label("Forward", systemImage: "arrowshape.turn.up.right")
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-
-            Divider()
-                .frame(height: 16)
-                .padding(.horizontal, 2)
-
-            Button {
-                appModel.archiveSelectedMessage()
-            } label: {
-                Image(systemName: "archivebox")
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .help("Archive")
-
-            Button {
-                appModel.trashSelectedMessage()
-            } label: {
-                Image(systemName: "trash")
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .help("Trash")
-
-            Button {
-                appModel.toggleReadSelectedMessage()
-            } label: {
-                Image(systemName: message.isRead ? "envelope.badge" : "envelope.open")
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .help(message.isRead ? "Mark as Unread" : "Mark as Read")
-
-            Button {
-                appModel.toggleStarSelectedMessage()
-            } label: {
-                Image(systemName: message.isStarred ? "star.fill" : "star")
-                    .foregroundStyle(message.isStarred ? .orange : .primary)
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .help(message.isStarred ? "Remove Star" : "Star")
-
-            if !moveTargets.isEmpty {
-                Menu {
-                    ForEach(moveTargets, id: \.imapName) { target in
-                        Button(appModel.mailboxDisplayName(target)) {
-                            appModel.moveSelectedMessage(to: target)
-                        }
-                    }
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                Button {
+                    appModel.startReply(replyAll: false)
                 } label: {
-                    Label("Move", systemImage: "folder")
+                    Label("Reply", systemImage: "arrowshape.turn.up.left")
                 }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-                .controlSize(.small)
-                .help("Move to Folder")
-            }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
 
-            Spacer()
+                Button {
+                    appModel.startReply(replyAll: true)
+                } label: {
+                    Label("Reply All", systemImage: "arrowshape.turn.up.left.2")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+
+                Button {
+                    appModel.startForward()
+                } label: {
+                    Label("Forward", systemImage: "arrowshape.turn.up.right")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+
+                Divider()
+                    .frame(height: 20)
+                    .padding(.horizontal, 2)
+
+                Button {
+                    appModel.archiveSelectedMessage()
+                } label: {
+                    Image(systemName: "archivebox")
+                        .frame(minWidth: 16, minHeight: 16)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+                .help("Archive")
+
+                Button {
+                    appModel.trashSelectedMessage()
+                } label: {
+                    Image(systemName: "trash")
+                        .frame(minWidth: 16, minHeight: 16)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+                .help("Trash")
+
+                Button {
+                    appModel.toggleReadSelectedMessage()
+                } label: {
+                    Image(systemName: message.isRead ? "envelope.badge" : "envelope.open")
+                        .frame(minWidth: 16, minHeight: 16)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+                .help(message.isRead ? "Mark as Unread" : "Mark as Read")
+
+                Button {
+                    appModel.toggleStarSelectedMessage()
+                } label: {
+                    Image(systemName: message.isStarred ? "star.fill" : "star")
+                        .foregroundStyle(message.isStarred ? .orange : .primary)
+                        .frame(minWidth: 16, minHeight: 16)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+                .help(message.isStarred ? "Remove Star" : "Star")
+
+                if !moveTargets.isEmpty {
+                    Menu {
+                        ForEach(moveTargets, id: \.imapName) { target in
+                            Button(appModel.mailboxDisplayName(target)) {
+                                appModel.moveSelectedMessage(to: target)
+                            }
+                        }
+                    } label: {
+                        Label("Move", systemImage: "folder")
+                    }
+                    .menuStyle(.button)
+                    .fixedSize()
+                    .controlSize(.regular)
+                    .help("Move to Folder")
+                }
+            }
+            .padding(.vertical, 2)
         }
     }
 
@@ -190,10 +195,10 @@ struct MessageDetailView: View {
                 appModel.allowRemoteContentForSelectedMessage = true
             }
             .buttonStyle(.bordered)
-            .controlSize(.small)
+            .controlSize(.regular)
         }
         .padding(.horizontal, 18)
-        .padding(.vertical, 8)
+        .padding(.vertical, 10)
         .background(.bar)
     }
 
@@ -224,7 +229,7 @@ struct MessageDetailView: View {
                     appModel.retryLoadSelectedMessage()
                 }
                 .buttonStyle(.bordered)
-                .controlSize(.small)
+                .controlSize(.regular)
             }
             .padding(24)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -294,18 +299,18 @@ struct MessageDetailView: View {
     private func attachmentChip(_ attachment: Attachment) -> some View {
         let isLoading = attachment.id.map { appModel.loadingAttachmentIds.contains($0) } ?? false
 
-        return HStack(spacing: 8) {
+        return HStack(spacing: 10) {
             Image(systemName: "paperclip")
-                .font(.caption)
+                .font(.callout)
                 .foregroundStyle(.secondary)
 
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(attachment.filename)
-                    .font(.caption.weight(.medium))
+                    .font(.callout.weight(.medium))
                     .lineLimit(1)
                 if attachment.sizeBytes > 0 {
                     Text(Self.formatByteCount(attachment.sizeBytes))
-                        .font(.caption2)
+                        .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -318,18 +323,18 @@ struct MessageDetailView: View {
                     Task { await openAttachment(attachment) }
                 }
                 .buttonStyle(.bordered)
-                .controlSize(.mini)
+                .controlSize(.regular)
 
                 Button("Save") {
                     Task { await saveAttachment(attachment) }
                 }
                 .buttonStyle(.bordered)
-                .controlSize(.mini)
+                .controlSize(.regular)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 7))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
     }
 
     private func openAttachment(_ attachment: Attachment) async {

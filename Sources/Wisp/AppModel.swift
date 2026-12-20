@@ -189,6 +189,9 @@ final class AppModel {
             attachmentError = nil
             bodyLoadTask?.cancel()
             bodyLoadTask = nil
+            autoMarkReadTask?.cancel()
+            autoMarkReadTask = nil
+            manuallyToggledReadMessageId = nil
             isLoadingBody = false
 
             if selectedMessageId != nil {
@@ -220,7 +223,11 @@ final class AppModel {
     @ObservationIgnored private var messagesObservationTask: Task<Void, Never>?
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var bodyLoadTask: Task<Void, Never>?
+    @ObservationIgnored private var autoMarkReadTask: Task<Void, Never>?
+    @ObservationIgnored private var manuallyToggledReadMessageId: Int64?
     @ObservationIgnored private var hasStarted = false
+
+    static let autoMarkReadDelay: Duration = .milliseconds(800)
 
     init() {
         let store: any MailStore
@@ -358,6 +365,8 @@ final class AppModel {
         searchTask = nil
         bodyLoadTask?.cancel()
         bodyLoadTask = nil
+        autoMarkReadTask?.cancel()
+        autoMarkReadTask = nil
         hasStarted = false
         let engine = syncEngine
         Task {
@@ -455,16 +464,12 @@ final class AppModel {
         }
     }
 
+    func mailboxHierarchy(for accountId: UUID) -> MailboxHierarchy {
+        MailboxHierarchy.build(from: mailboxes(for: accountId))
+    }
+
     func mailboxDisplayName(_ mailbox: Mailbox) -> String {
-        switch mailbox.role {
-        case .inbox: return "Inbox"
-        case .sent: return "Sent"
-        case .archive: return "Archive"
-        case .trash: return "Trash"
-        case .drafts: return "Drafts"
-        case .junk: return "Junk"
-        case .custom: return mailbox.imapName
-        }
+        mailbox.displayName(in: mailboxes(for: mailbox.accountId))
     }
 
     func clearSearch() {
@@ -656,8 +661,17 @@ final class AppModel {
 
     func toggleReadSelectedMessage() {
         guard let message = selectedMessage, let messageId = message.id else { return }
+        autoMarkReadTask?.cancel()
+        autoMarkReadTask = nil
+        manuallyToggledReadMessageId = messageId
+        applyReadState(isRead: !message.isRead, for: message)
+    }
+
+    private func applyReadState(isRead targetIsRead: Bool, for message: Message) {
+        guard let messageId = message.id else { return }
         let previousIsRead = message.isRead
-        let targetIsRead = !previousIsRead
+        guard previousIsRead != targetIsRead else { return }
+
         if var current = loadedMessage, current.id == messageId {
             current.isRead = targetIsRead
             loadedMessage = current
@@ -680,6 +694,33 @@ final class AppModel {
                 }
                 self.triageBannerMessage = error.localizedDescription
             }
+        }
+    }
+
+    private func scheduleAutoMarkRead(for message: Message) {
+        guard let messageId = message.id,
+              !message.isRead,
+              manuallyToggledReadMessageId != messageId else {
+            return
+        }
+
+        autoMarkReadTask?.cancel()
+        autoMarkReadTask = Task { [weak self] in
+            do {
+                try await Task.sleep(for: Self.autoMarkReadDelay)
+            } catch {
+                return
+            }
+            guard let self,
+                  !Task.isCancelled,
+                  self.selectedMessageId == messageId,
+                  self.manuallyToggledReadMessageId != messageId,
+                  let current = self.selectedMessage,
+                  current.id == messageId,
+                  !current.isRead else {
+                return
+            }
+            self.applyReadState(isRead: true, for: current)
         }
     }
 
@@ -1001,6 +1042,7 @@ final class AppModel {
                 }
                 self.selectedMessageAttachments = attachments
                 self.isLoadingBody = false
+                self.scheduleAutoMarkRead(for: loaded)
             } catch is CancellationError {
                 return
             } catch {
