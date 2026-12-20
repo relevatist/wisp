@@ -25,8 +25,8 @@ BUILD_NUMBER="1"
 
 cd "${ROOT_DIR}"
 
-swift build -c "${CONFIGURATION}" --product "${APP_NAME}"
-BIN_DIR="$(swift build -c "${CONFIGURATION}" --show-bin-path)"
+swift build --only-use-versions-from-resolved-file -c "${CONFIGURATION}" --product "${APP_NAME}"
+BIN_DIR="$(swift build --only-use-versions-from-resolved-file -c "${CONFIGURATION}" --show-bin-path)"
 BIN_PATH="${BIN_DIR}/${APP_NAME}"
 
 if [[ ! -x "${BIN_PATH}" ]]; then

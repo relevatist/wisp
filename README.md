@@ -94,8 +94,9 @@ The server is the source of truth. You can delete the mail cache, and Wisp downl
 ## Development
 
 ```sh
-swift build
-swift test
+swift build --only-use-versions-from-resolved-file
+swift test --only-use-versions-from-resolved-file
+./scripts/audit-deps.sh
 ```
 
 | Path | Contents |
@@ -103,9 +104,13 @@ swift test
 | `Sources/WispCore/` | Core library: IMAP/SMTP, MIME, SQLite storage, sync, keymap, models |
 | `Sources/Wisp/` | SwiftUI app |
 | `Tests/WispTests/` | Unit and protocol tests for `WispCore` |
-| `scripts/package-app.sh` | App bundler |
+| `scripts/package-app.sh` | App bundler (enforces `Package.resolved` pins) |
+| `scripts/audit-deps.sh` | Dependency pin, owner, and manifest audit |
 
-See [AGENTS.md](AGENTS.md) for repository rules and conventions.
+Guides and conventions:
+
+- [How to update dependencies safely](docs/how-to/update-dependencies.md)
+- [AGENTS.md](AGENTS.md)
 
 ## License
 
