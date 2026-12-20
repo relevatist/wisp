@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cache SwiftPM build artifacts
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .build
+          key: ${{ runner.os }}-spm-${{ hashFiles('Package.resolved') }}
+          restore-keys: |
+            ${{ runner.os }}-spm-
+
+      - name: Resolve and audit dependencies
+        run: |
+          swift package resolve --only-use-versions-from-resolved-file
+          ./scripts/audit-deps.sh
+
+      - name: Run tests
+        run: swift test --only-use-versions-from-resolved-file
+
+      - name: Package and verify sandboxed app bundle
+        run: |
+          ./scripts/package-app.sh
+          codesign --verify --deep --strict build/Wisp.app
+          entitlements="$(codesign -d --entitlements - build/Wisp.app 2>&1)"
+          printf '%s\n' "${entitlements}"
+          printf '%s\n' "${entitlements}" | grep -q 'com.apple.security.app-sandbox'
+          printf '%s\n' "${entitlements}" | grep -q 'com.apple.security.network.client'
+          printf '%s\n' "${entitlements}" | grep -q 'com.apple.security.files.user-selected.read-write'
