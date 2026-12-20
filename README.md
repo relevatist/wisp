@@ -1,3 +1,108 @@
 # Wisp
 
-Wisp is a lightweight e-mail client for macOS.
+Wisp is a calm, keyboard-first IMAP/SMTP e-mail client for macOS.
+
+- **Calm:** no Dock badges, no notification popups or sounds, no unread counters. Errors show quietly in the status bar.
+- **Private by default:** remote images, styles, fonts, and trackers are blocked. JavaScript is always off.
+- **Keyboard-first:** single-key triage, `Cmd+K` command palette, `?` shortcut cheatsheet, custom keybindings.
+
+> Status: v0.1 alpha. Expect rough edges.
+
+## Requirements
+
+- macOS 15 or later
+- Swift 6 toolchain (macOS Command Line Tools are enough; Xcode is not needed)
+- An IMAP/SMTP account that accepts password login. Providers such as Gmail and iCloud need an app password. OAuth is not supported yet.
+
+## Build and run
+
+```sh
+./scripts/package-app.sh          # debug build -> build/Wisp.app
+./scripts/package-app.sh release  # release build
+open build/Wisp.app
+```
+
+The script builds with SwiftPM, creates the app bundle, and signs it ad hoc.
+
+## First use
+
+1. Open Wisp and click **Add Account** (or open **Settings** with `Cmd+,`).
+2. Enter your identity, password, and the IMAP and SMTP server details.
+   - IMAP: IMAPS (port 993) or STARTTLS (port 143).
+   - SMTP: SMTPS (port 465) or STARTTLS (port 587).
+3. Click **Test Connection**, then **Add Account**.
+4. For Gmail and other providers that save sent mail automatically, turn off **Append sent messages to IMAP Sent folder**.
+
+Wisp syncs recent mail first, then backfills older mail in the background. It checks for new mail every 5 minutes. Press `Cmd+R` to refresh now.
+
+## Keyboard shortcuts
+
+Press `?` in the app to see the active shortcuts.
+
+| Key | Command | Key | Command |
+| --- | --- | --- | --- |
+| `j` / `k` | Next / previous message | `c` | Compose |
+| `g i` | Go to Inbox | `r` | Reply |
+| `/` | Search messages | `a` | Reply all |
+| `e` | Archive | `f` | Forward |
+| `#` or `Delete` | Trash | `Cmd+K` | Command palette |
+| `u` | Toggle read / unread | `?` | Keyboard shortcuts |
+| `s` | Toggle star | `Cmd+R` | Refresh mail |
+| `v` | Move to folder | `Esc` | Dismiss / clear |
+
+### Custom keybindings
+
+Create `~/.config/wisp/keybindings.json` (or `$XDG_CONFIG_HOME/wisp/keybindings.json`). List only the commands you want to change. A value is one chord or a list of chords. An empty list unbinds the command.
+
+```json
+{
+  "archive": ["y", "e"],
+  "toggleStar": "cmd+shift+s",
+  "trash": []
+}
+```
+
+- Modifiers: `cmd`, `shift`, `opt`, `ctrl`, joined with `+`.
+- Sequences: separate keys with a space, for example `"g i"`.
+- Named keys: `esc`, `delete`, `return`, `tab`, `space`, `up`, `down`, `left`, `right`.
+- Command names: `nextMessage`, `previousMessage`, `goToInbox`, `focusSearch`, `archive`, `trash`, `toggleRead`, `toggleStar`, `moveToFolder`, `compose`, `reply`, `replyAll`, `forward`, `openCommandPalette`, `showCheatsheet`, `refresh`, `dismiss`.
+
+Restart Wisp after you edit the file. If an override conflicts with a default, the override wins. Invalid entries are skipped and shown in a banner.
+
+## Privacy
+
+When you open a message, Wisp blocks all remote content. If a message has remote content, a banner shows **Load Remote Content**. This choice applies to that message only and is not saved.
+
+## Where Wisp stores data
+
+| Data | Location |
+| --- | --- |
+| Passwords | macOS Keychain |
+| Mail cache (SQLite) | `~/Library/Application Support/Wisp/wisp.sqlite` |
+| Downloaded attachments | `~/Library/Caches/Wisp/attachments/` |
+| Logs | `~/Library/Logs/Wisp/wisp.log` |
+| Keybindings | `~/.config/wisp/keybindings.json` |
+
+The server is the source of truth. You can delete the mail cache, and Wisp downloads your mail again on the next sync. Logs never contain passwords or message bodies.
+
+## Troubleshooting
+
+- **Sync errors:** click the error in the status bar to see details, copy them, or reveal the log file.
+- **Connection test fails:** check host, port, and security mode. Most failures come from a port and mode that do not match (for example, port 993 with STARTTLS).
+- **Live logs:** `log stream --predicate 'subsystem == "com.relevatist.wisp"'`
+
+## Development
+
+```sh
+swift build
+swift test
+```
+
+| Path | Contents |
+| --- | --- |
+| `Sources/WispCore/` | Core library: IMAP/SMTP, MIME, SQLite storage, sync, keymap, models |
+| `Sources/Wisp/` | SwiftUI app |
+| `Tests/WispTests/` | Unit and protocol tests for `WispCore` |
+| `scripts/package-app.sh` | App bundler |
+
+See [AGENTS.md](AGENTS.md) for repository rules and conventions.

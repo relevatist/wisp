@@ -34,6 +34,17 @@ Repository rules and workflows for Wisp.
   - Expose major navigation and triage actions through single-key/chord defaults, a `Cmd+K` command palette, and a `?` cheatsheet.
   - Keep `CommandRegistry` as the single source of truth for command metadata and bindings, with sparse user overrides in `~/.config/wisp/keybindings.json`.
 
+## Documentation
+
+- `README.md` is the entry point: overview, build, first use, shortcuts, data locations, troubleshooting. Keep it current when behavior changes.
+- Put documentation that does not fit in the README under `docs/`, organized by the Diataxis framework (https://diataxis.fr/):
+  - `docs/tutorials/`: learning-oriented lessons for new users.
+  - `docs/how-to/`: task-oriented guides for specific goals.
+  - `docs/reference/`: precise technical descriptions (commands, config, storage).
+  - `docs/explanation/`: background, design decisions, and rationale.
+- Keep each page to one Diataxis type. Link between types; do not mix them.
+- Link new `docs/` pages from the README.
+
 ## Git and Prose Conventions
 
 - Develop v0.1 steps sequentially on `feat/mvp` (one commit per completed step) before merging to `main`.
