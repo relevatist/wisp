@@ -48,6 +48,7 @@ struct WispApp: App {
 private struct MainView: View {
     let appModel: AppModel
 
+    @ViewState private var columnVisibility: NavigationSplitViewVisibility = .all
     @ViewState private var isAddingAccount = false
     @ViewState private var isManagingAccounts = false
 
@@ -56,13 +57,21 @@ private struct MainView: View {
             if appModel.accounts.isEmpty {
                 onboardingView
             } else {
-                accountsOverview
+                NavigationSplitView(columnVisibility: $columnVisibility) {
+                    SidebarView(appModel: appModel)
+                        .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 300)
+                } content: {
+                    MessageListView(appModel: appModel)
+                        .navigationSplitViewColumnWidth(min: 260, ideal: 320, max: 460)
+                } detail: {
+                    MessageDetailView(appModel: appModel)
+                }
             }
 
             Divider()
             peripheralStatusBar
         }
-        .frame(minWidth: 720, minHeight: 480)
+        .frame(minWidth: 880, minHeight: 540)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
@@ -124,51 +133,6 @@ private struct MainView: View {
         .padding(24)
     }
 
-    private var accountsOverview: some View {
-        List {
-            ForEach(appModel.accounts) { account in
-                Section {
-                    let accountMailboxes = appModel.mailboxes(for: account.id)
-                    if accountMailboxes.isEmpty {
-                        Text(appModel.syncStatus.isSyncing ? "Discovering folders..." : "No folders synced yet.")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        ForEach(accountMailboxes, id: \.imapName) { mailbox in
-                            HStack(spacing: 10) {
-                                Image(systemName: Self.iconName(for: mailbox.role))
-                                    .foregroundStyle(.secondary)
-                                    .frame(width: 16)
-                                Text(mailbox.imapName)
-                                Spacer()
-                                if mailbox.role != .custom {
-                                    Text(mailbox.role.rawValue.capitalized)
-                                        .font(.caption)
-                                        .foregroundStyle(.tertiary)
-                                }
-                            }
-                        }
-                    }
-                } header: {
-                    HStack {
-                        Text(account.displayName)
-                            .font(.headline)
-                        Text(account.email)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Button("Sync") {
-                            appModel.refreshAccount(account)
-                        }
-                        .buttonStyle(.borderless)
-                        .font(.caption)
-                    }
-                }
-            }
-        }
-        .listStyle(.inset)
-    }
-
     private var peripheralStatusBar: some View {
         HStack(spacing: 10) {
             if appModel.syncStatus.isSyncing {
@@ -194,17 +158,5 @@ private struct MainView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 6)
         .background(.bar)
-    }
-
-    private static func iconName(for role: MailboxRole) -> String {
-        switch role {
-        case .inbox: return "tray"
-        case .sent: return "paperplane"
-        case .archive: return "archivebox"
-        case .trash: return "trash"
-        case .drafts: return "doc.text"
-        case .junk: return "xmark.bin"
-        case .custom: return "folder"
-        }
     }
 }

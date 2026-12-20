@@ -139,7 +139,7 @@ SQLite database at `~/Library/Application Support/Wisp/wisp.sqlite` managed with
   - Needs: 2, 3
   - Done when: users can add, edit, test connection, and remove multiple accounts; `SyncEngine` discovers mailboxes (`SPECIAL-USE` + fallback), runs progressive sync (newest 200 first, then ~500-envelope backfill yielding to interactive work), handles `UIDVALIDITY` resets, and supports manual refresh plus 5-minute periodic polling without notifications or Dock badges (stories 1, 2).
   - Checks: `swift build && swift test`
-- [ ] 5. Calm 3-pane reading UI, privacy-safe HTML viewer, attachments, and search (MR)
+- [x] 5. Calm 3-pane reading UI, privacy-safe HTML viewer, attachments, and search (MR)
   - Needs: 4
   - Done when: 3-pane collapsible UI shows Unified Inbox, accounts, folders, flat 2-line message list with subtle unread dots, and reading pane; plain-text and sanitized HTML messages load on demand on selection, with HTML rendered in JS-disabled `WKWebView` blocking all remote resources by default plus a per-message opt-in button; attachments view/save on demand; local FTS5 search filters messages (stories 2, 3, 4, 7).
   - Checks: `swift build && swift test`
