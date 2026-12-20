@@ -401,6 +401,57 @@ struct IMAPClientTests {
         #expect(!recordedFallback.contains { $0.contains("UID MOVE") })
     }
 
+    @Test("Parses RFC 4315 COPYUID mappings on UID MOVE and UID COPY fallback")
+    func moveWithUIDMappingParsesCopyUID() async throws {
+        // 1. UID MOVE with untagged OK [COPYUID ...]
+        let untaggedClient = makeScriptedIMAPClient(
+            greeting: "* OK [CAPABILITY IMAP4rev1 MOVE UIDPLUS] Ready"
+        ) { tag, rest in
+            if rest.uppercased().contains("UID MOVE ") {
+                return [
+                    "* OK [COPYUID 99 10,12:13 500,502:503] Moved",
+                    "\(tag) OK UID MOVE completed",
+                ]
+            }
+            return ["\(tag) OK done"]
+        }
+        let untaggedMap = try await untaggedClient.moveWithUIDMapping(
+            mailbox: "INBOX",
+            uids: [10, 12, 13],
+            to: "Archive"
+        )
+        #expect(untaggedMap == [10: 500, 12: 502, 13: 503])
+
+        // 2. UID COPY fallback with tagged OK [COPYUID ...]
+        let fallbackClient = makeScriptedIMAPClient(
+            greeting: "* OK [CAPABILITY IMAP4rev1 UIDPLUS] Ready"
+        ) { tag, rest in
+            if rest.uppercased().contains("UID COPY ") {
+                return ["\(tag) OK [COPYUID 42 20 888] COPY completed"]
+            }
+            return ["\(tag) OK done"]
+        }
+        let fallbackMap = try await fallbackClient.moveWithUIDMapping(
+            mailbox: "INBOX",
+            uids: [20],
+            to: "Archive"
+        )
+        #expect(fallbackMap == [20: 888])
+
+        // 3. Server omitting COPYUID returns empty mapping
+        let plainClient = makeScriptedIMAPClient(
+            greeting: "* OK [CAPABILITY IMAP4rev1 MOVE] Ready"
+        ) { tag, _ in
+            ["\(tag) OK done"]
+        }
+        let emptyMap = try await plainClient.moveWithUIDMapping(
+            mailbox: "INBOX",
+            uids: [30],
+            to: "Archive"
+        )
+        #expect(emptyMap.isEmpty)
+    }
+
     @Test("Throws IMAPError.authenticationFailed on LOGIN NO response")
     func loginFailureThrowsAuthenticationError() async throws {
         let client = makeScriptedIMAPClient(

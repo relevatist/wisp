@@ -66,10 +66,102 @@ struct MessageDetailView: View {
             if let cc = message.cc, !cc.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 headerField(label: "Cc", value: cc)
             }
+
+            actionBar(for: message)
+                .padding(.top, 4)
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func actionBar(for message: Message) -> some View {
+        let moveTargets = appModel.moveTargetsForSelectedMessage()
+
+        return HStack(spacing: 6) {
+            Button {
+                appModel.startReply(replyAll: false)
+            } label: {
+                Label("Reply", systemImage: "arrowshape.turn.up.left")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+
+            Button {
+                appModel.startReply(replyAll: true)
+            } label: {
+                Label("Reply All", systemImage: "arrowshape.turn.up.left.2")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+
+            Button {
+                appModel.startForward()
+            } label: {
+                Label("Forward", systemImage: "arrowshape.turn.up.right")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+
+            Divider()
+                .frame(height: 16)
+                .padding(.horizontal, 2)
+
+            Button {
+                appModel.archiveSelectedMessage()
+            } label: {
+                Image(systemName: "archivebox")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .help("Archive")
+
+            Button {
+                appModel.trashSelectedMessage()
+            } label: {
+                Image(systemName: "trash")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .help("Trash")
+
+            Button {
+                appModel.toggleReadSelectedMessage()
+            } label: {
+                Image(systemName: message.isRead ? "envelope.badge" : "envelope.open")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .help(message.isRead ? "Mark as Unread" : "Mark as Read")
+
+            Button {
+                appModel.toggleStarSelectedMessage()
+            } label: {
+                Image(systemName: message.isStarred ? "star.fill" : "star")
+                    .foregroundStyle(message.isStarred ? .orange : .primary)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .help(message.isStarred ? "Remove Star" : "Star")
+
+            if !moveTargets.isEmpty {
+                Menu {
+                    ForEach(moveTargets, id: \.imapName) { target in
+                        Button(appModel.mailboxDisplayName(target)) {
+                            appModel.moveSelectedMessage(to: target)
+                        }
+                    }
+                } label: {
+                    Label("Move", systemImage: "folder")
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .controlSize(.small)
+                .help("Move to Folder")
+            }
+
+            Spacer()
+        }
     }
 
     private func headerField(label: String, value: String) -> some View {

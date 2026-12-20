@@ -44,11 +44,20 @@ final class AppModel {
     let accountService: AccountService
     let syncEngine: SyncEngine
     let contentLoader: MessageContentLoader
+    let triageService: TriageService
+    let composeService: ComposeService
 
     private(set) var accounts: [Account] = []
     private(set) var mailboxes: [Mailbox] = []
+    private(set) var drafts: [Draft] = []
     private(set) var syncStatus = SyncStatus()
     private(set) var startupError: String?
+    private(set) var triageBannerMessage: String?
+
+    var activeDraft: Draft?
+    private(set) var composeSessionId: UUID?
+    private(set) var isSendingDraft: Bool = false
+    private(set) var composeError: String?
 
     var sidebarSelection: SidebarSelection = .unifiedInbox {
         didSet {
@@ -133,6 +142,8 @@ final class AppModel {
         self.accountService = AccountService(mailStore: store, secretStore: secrets)
         self.syncEngine = engine
         self.contentLoader = MessageContentLoader(mailStore: store, syncEngine: engine)
+        self.triageService = TriageService(mailStore: store, syncEngine: engine)
+        self.composeService = ComposeService(mailStore: store, secretStore: secrets, syncEngine: engine)
         self.startupError = initError
     }
 
@@ -150,6 +161,7 @@ final class AppModel {
                     if updated.isEmpty {
                         self.searchResults = []
                         self.selectedMessageId = nil
+                        self.drafts = []
                     } else if previousIds != updatedIds {
                         if let selected = self.selectedMessage, !updatedIds.contains(selected.accountId) {
                             self.selectedMessageId = nil
@@ -157,6 +169,7 @@ final class AppModel {
                         if self.isSearchActive {
                             self.triggerSearch()
                         }
+                        await self.reloadDrafts()
                     }
                 }
             } catch is CancellationError {
@@ -198,13 +211,29 @@ final class AppModel {
             }
         }
 
+        let triageFailureTask = Task { [weak self] in
+            guard let self else { return }
+            let stream = await self.triageService.failureStream()
+            for await message in stream {
+                self.triageBannerMessage = message
+                if self.isSearchActive {
+                    self.triggerSearch()
+                }
+            }
+        }
+
+        let draftsTask = Task { [weak self] in
+            guard let self else { return }
+            await self.reloadDrafts()
+        }
+
         let pollingTask = Task { [weak self] in
             guard let self else { return }
             await self.syncEngine.startPolling(interval: SyncEngine.defaultPollingInterval)
             await self.syncEngine.refreshAll()
         }
 
-        observationTasks = [accountsTask, mailboxesTask, statusTask, pollingTask]
+        observationTasks = [accountsTask, mailboxesTask, statusTask, triageFailureTask, draftsTask, pollingTask]
         restartMessageObservation()
     }
 
@@ -368,6 +397,265 @@ final class AppModel {
         attachmentError = nil
     }
 
+    func dismissTriageBanner() {
+        triageBannerMessage = nil
+    }
+
+    // MARK: - Triage Actions
+
+    func moveTargetsForSelectedMessage() -> [Mailbox] {
+        guard let message = selectedMessage else { return [] }
+        return mailboxes(for: message.accountId).filter { $0.id != message.mailboxId }
+    }
+
+    func archiveSelectedMessage() {
+        guard let message = selectedMessage, let messageId = message.id else { return }
+        let accountMailboxes = mailboxes(for: message.accountId)
+        guard let archiveMailbox = accountMailboxes.first(where: { $0.role == .archive }) else {
+            triageBannerMessage = TriageError.archiveMailboxNotFound(message.accountId).localizedDescription
+            return
+        }
+        guard archiveMailbox.id != message.mailboxId else { return }
+
+        advanceSelectionAfterRemoving(messageId: messageId)
+        let service = triageService
+        Task { [weak self] in
+            do {
+                try await service.archive(message: message)
+            } catch {
+                self?.triageBannerMessage = error.localizedDescription
+            }
+        }
+    }
+
+    func trashSelectedMessage() {
+        guard let message = selectedMessage, let messageId = message.id else { return }
+        advanceSelectionAfterRemoving(messageId: messageId)
+        let service = triageService
+        Task { [weak self] in
+            do {
+                try await service.trash(message: message)
+            } catch {
+                self?.triageBannerMessage = error.localizedDescription
+            }
+        }
+    }
+
+    func toggleReadSelectedMessage() {
+        guard let message = selectedMessage, let messageId = message.id else { return }
+        let previousIsRead = message.isRead
+        let targetIsRead = !previousIsRead
+        if var current = loadedMessage, current.id == messageId {
+            current.isRead = targetIsRead
+            loadedMessage = current
+        }
+        if let idx = searchResults.firstIndex(where: { $0.id == messageId }) {
+            searchResults[idx].isRead = targetIsRead
+        }
+        let service = triageService
+        Task { [weak self] in
+            do {
+                try await service.setRead(message: message, isRead: targetIsRead)
+            } catch {
+                guard let self else { return }
+                if var current = self.loadedMessage, current.id == messageId {
+                    current.isRead = previousIsRead
+                    self.loadedMessage = current
+                }
+                if let idx = self.searchResults.firstIndex(where: { $0.id == messageId }) {
+                    self.searchResults[idx].isRead = previousIsRead
+                }
+                self.triageBannerMessage = error.localizedDescription
+            }
+        }
+    }
+
+    func toggleStarSelectedMessage() {
+        guard let message = selectedMessage, let messageId = message.id else { return }
+        let previousIsStarred = message.isStarred
+        let targetIsStarred = !previousIsStarred
+        if var current = loadedMessage, current.id == messageId {
+            current.isStarred = targetIsStarred
+            loadedMessage = current
+        }
+        if let idx = searchResults.firstIndex(where: { $0.id == messageId }) {
+            searchResults[idx].isStarred = targetIsStarred
+        }
+        let service = triageService
+        Task { [weak self] in
+            do {
+                try await service.setStarred(message: message, isStarred: targetIsStarred)
+            } catch {
+                guard let self else { return }
+                if var current = self.loadedMessage, current.id == messageId {
+                    current.isStarred = previousIsStarred
+                    self.loadedMessage = current
+                }
+                if let idx = self.searchResults.firstIndex(where: { $0.id == messageId }) {
+                    self.searchResults[idx].isStarred = previousIsStarred
+                }
+                self.triageBannerMessage = error.localizedDescription
+            }
+        }
+    }
+
+    func moveSelectedMessage(to destinationMailbox: Mailbox) {
+        guard let message = selectedMessage,
+              let messageId = message.id,
+              destinationMailbox.id != message.mailboxId else {
+            return
+        }
+
+        let leavesCurrentScope: Bool
+        switch sidebarSelection {
+        case .unifiedInbox:
+            leavesCurrentScope = destinationMailbox.role != .inbox
+        case .mailbox:
+            leavesCurrentScope = true
+        }
+        if leavesCurrentScope && !isSearchActive {
+            advanceSelectionAfterRemoving(messageId: messageId)
+        } else if let destId = destinationMailbox.id {
+            if var current = loadedMessage, current.id == messageId {
+                current.mailboxId = destId
+                loadedMessage = current
+            }
+            if isSearchActive, let idx = searchResults.firstIndex(where: { $0.id == messageId }) {
+                searchResults[idx].mailboxId = destId
+            }
+        }
+
+        let service = triageService
+        Task { [weak self] in
+            do {
+                try await service.move(message: message, to: destinationMailbox)
+            } catch {
+                self?.triageBannerMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func advanceSelectionAfterRemoving(messageId: Int64) {
+        let currentList = displayedMessages
+        if let idx = currentList.firstIndex(where: { $0.id == messageId }) {
+            let nextId: Int64?
+            if idx + 1 < currentList.count {
+                nextId = currentList[idx + 1].id
+            } else if idx > 0 {
+                nextId = currentList[idx - 1].id
+            } else {
+                nextId = nil
+            }
+            if isSearchActive {
+                searchResults.removeAll { $0.id == messageId }
+            }
+            selectedMessageId = nextId
+        } else if isSearchActive {
+            searchResults.removeAll { $0.id == messageId }
+        }
+    }
+
+    // MARK: - Compose & Drafts
+
+    func startCompose() {
+        let accountId: UUID?
+        switch sidebarSelection {
+        case .mailbox(let mailbox):
+            accountId = mailbox.accountId
+        case .unifiedInbox:
+            accountId = selectedMessage?.accountId ?? accounts.first?.id
+        }
+        guard let accountId else { return }
+        activeDraft = composeService.newDraft(accountId: accountId)
+        composeError = nil
+        composeSessionId = UUID()
+    }
+
+    func startReply(replyAll: Bool) {
+        guard let message = selectedMessage,
+              let account = accounts.first(where: { $0.id == message.accountId }) else {
+            return
+        }
+        activeDraft = composeService.replyDraft(to: message, account: account, replyAll: replyAll)
+        composeError = nil
+        composeSessionId = UUID()
+    }
+
+    func startForward() {
+        guard let message = selectedMessage,
+              let account = accounts.first(where: { $0.id == message.accountId }) else {
+            return
+        }
+        activeDraft = composeService.forwardDraft(of: message, account: account)
+        composeError = nil
+        composeSessionId = UUID()
+    }
+
+    func openDraft(_ draft: Draft) {
+        activeDraft = draft
+        composeError = nil
+        composeSessionId = UUID()
+    }
+
+    func saveActiveDraft(_ draft: Draft) async {
+        composeError = nil
+        do {
+            _ = try await composeService.saveDraft(draft)
+            activeDraft = nil
+            composeSessionId = nil
+            await reloadDrafts()
+        } catch {
+            composeError = error.localizedDescription
+        }
+    }
+
+    func sendActiveDraft(_ draft: Draft) async {
+        guard !isSendingDraft else { return }
+        isSendingDraft = true
+        composeError = nil
+        defer { isSendingDraft = false }
+
+        do {
+            let persisted = try await composeService.saveDraft(draft)
+            activeDraft = persisted
+            await reloadDrafts()
+
+            let result = try await composeService.send(draft: persisted)
+            activeDraft = nil
+            composeSessionId = nil
+            if let warning = result.sentAppendWarning {
+                triageBannerMessage = warning
+            }
+            await reloadDrafts()
+        } catch {
+            composeError = error.localizedDescription
+            await reloadDrafts()
+        }
+    }
+
+    func discardActiveDraft() {
+        let draftId = activeDraft?.id
+        activeDraft = nil
+        composeSessionId = nil
+        composeError = nil
+
+        if let draftId {
+            let service = composeService
+            Task { [weak self] in
+                try? await service.deleteDraft(id: draftId)
+                await self?.reloadDrafts()
+            }
+        }
+    }
+
+    func reloadDrafts() async {
+        do {
+            drafts = try await composeService.fetchDrafts()
+        } catch {
+            // Keep existing drafts list on transient read error.
+        }
+    }
+
     // MARK: - Private Observation & Loading
 
     private func restartMessageObservation() {
@@ -436,9 +724,18 @@ final class AppModel {
                 guard !Task.isCancelled else { return }
                 self.searchResults = results
                 self.isSearching = false
-                if let selectedId = self.selectedMessageId,
-                   !results.contains(where: { $0.id == selectedId }) {
-                    self.selectedMessageId = nil
+                if let selectedId = self.selectedMessageId {
+                    if let updatedSelected = results.first(where: { $0.id == selectedId }) {
+                        if var currentLoaded = self.loadedMessage, currentLoaded.id == selectedId {
+                            currentLoaded.mailboxId = updatedSelected.mailboxId
+                            currentLoaded.isRead = updatedSelected.isRead
+                            currentLoaded.isStarred = updatedSelected.isStarred
+                            currentLoaded.hasAttachments = updatedSelected.hasAttachments
+                            self.loadedMessage = currentLoaded
+                        }
+                    } else {
+                        self.selectedMessageId = nil
+                    }
                 }
             } catch is CancellationError {
                 return

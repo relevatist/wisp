@@ -615,19 +615,30 @@ public actor NIOIMAPClient: IMAPClient {
     }
 
     public func move(mailbox: String, uids: [UInt32], to destination: String) async throws {
-        guard let uidSet = makeUIDSet(uids) else { return }
-        try await withSerializedAccess {
+        _ = try await moveWithUIDMapping(mailbox: mailbox, uids: uids, to: destination)
+    }
+
+    public func moveWithUIDMapping(
+        mailbox: String,
+        uids: [UInt32],
+        to destination: String
+    ) async throws -> [UInt32: UInt32] {
+        guard let uidSet = makeUIDSet(uids) else { return [:] }
+        return try await withSerializedAccess {
             try await ensureConnectedAndAuthenticated()
             _ = try await ensureMailboxSelected(mailbox, readOnly: false)
 
             let dest = mailboxName(destination)
+            let expectedCount = uids.filter { $0 > 0 }.count
 
             if capabilities.contains(.move) {
                 let tag = nextTag()
-                _ = try await sendSimpleCommand(.uidMove(uidSet, dest), tag: tag, name: "UID MOVE")
+                let responses = try await sendSimpleCommand(.uidMove(uidSet, dest), tag: tag, name: "UID MOVE")
+                return Self.extractCopyUIDMapping(from: responses, expectedCount: expectedCount)
             } else {
                 let copyTag = nextTag()
-                _ = try await sendSimpleCommand(.uidCopy(uidSet, dest), tag: copyTag, name: "UID COPY")
+                let copyResponses = try await sendSimpleCommand(.uidCopy(uidSet, dest), tag: copyTag, name: "UID COPY")
+                let mapping = Self.extractCopyUIDMapping(from: copyResponses, expectedCount: expectedCount)
 
                 let storeTag = nextTag()
                 let deleteFlags = StoreFlags.add(silent: true, list: [.deleted])
@@ -638,6 +649,7 @@ public actor NIOIMAPClient: IMAPClient {
                 )
 
                 try await expungeUIDs(uidSet)
+                return mapping
             }
         }
     }
@@ -750,6 +762,7 @@ public actor NIOIMAPClient: IMAPClient {
                     if case .capability(let caps) = text.code {
                         capabilities = Set(caps)
                     }
+                    collected.append(response)
                     return collected
                 case .no(let text):
                     throw IMAPError.commandFailed(command: commandName, status: "NO", message: text.text)
@@ -765,6 +778,60 @@ public actor NIOIMAPClient: IMAPClient {
         }
         await closeAndResetSession()
         throw IMAPError.disconnected
+    }
+
+    private static func extractCopyUIDMapping(
+        from responses: [Response],
+        expectedCount: Int
+    ) -> [UInt32: UInt32] {
+        let maxExpanded = max(expectedCount * 4, 1024)
+        var mapping: [UInt32: UInt32] = [:]
+
+        for response in responses {
+            let code: ResponseTextCode?
+            switch response {
+            case .untagged(.conditionalState(.ok(let text))):
+                code = text.code
+            case .tagged(let tagged):
+                if case .ok(let text) = tagged.state {
+                    code = text.code
+                } else {
+                    code = nil
+                }
+            default:
+                code = nil
+            }
+
+            guard case .uidCopy(let copyData) = code else { continue }
+            guard let sources = expandUIDRanges(copyData.sourceUIDs, limit: maxExpanded),
+                  let destinations = expandUIDRanges(copyData.destinationUIDs, limit: maxExpanded),
+                  sources.count == destinations.count else {
+                continue
+            }
+            for (src, dst) in zip(sources, destinations) {
+                mapping[src] = dst
+            }
+        }
+
+        return mapping
+    }
+
+    private static func expandUIDRanges(_ ranges: [UIDRange], limit: Int) -> [UInt32]? {
+        var expanded: [UInt32] = []
+        for uidRange in ranges {
+            let lower = uidRange.range.lowerBound.rawValue
+            let upper = uidRange.range.upperBound.rawValue
+            guard upper >= lower else { continue }
+            let count = Int(upper - lower) + 1
+            if expanded.count + count > limit {
+                return nil
+            }
+            expanded.reserveCapacity(expanded.count + count)
+            for value in lower...upper {
+                expanded.append(value)
+            }
+        }
+        return expanded
     }
 
     private func closeAndResetSession() async {

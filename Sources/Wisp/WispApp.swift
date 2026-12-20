@@ -52,6 +52,17 @@ private struct MainView: View {
     @ViewState private var isAddingAccount = false
     @ViewState private var isManagingAccounts = false
 
+    private var isComposePresented: Binding<Bool> {
+        Binding(
+            get: { appModel.activeDraft != nil },
+            set: { presented in
+                if !presented && !appModel.isSendingDraft {
+                    appModel.activeDraft = nil
+                }
+            }
+        )
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             if appModel.accounts.isEmpty {
@@ -75,6 +86,26 @@ private struct MainView: View {
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
+                    appModel.startCompose()
+                } label: {
+                    Label("Compose", systemImage: "square.and.pencil")
+                }
+                .disabled(appModel.accounts.isEmpty)
+
+                if !appModel.drafts.isEmpty {
+                    Menu {
+                        ForEach(appModel.drafts, id: \.id) { draft in
+                            Button(draftMenuTitle(for: draft)) {
+                                appModel.openDraft(draft)
+                            }
+                        }
+                    } label: {
+                        Label("Drafts", systemImage: "doc.text")
+                    }
+                    .help("Open saved draft")
+                }
+
+                Button {
                     appModel.refreshAll()
                 } label: {
                     Label("Refresh", systemImage: "arrow.clockwise")
@@ -87,6 +118,13 @@ private struct MainView: View {
                 } label: {
                     Label("Accounts", systemImage: "person.crop.circle")
                 }
+            }
+        }
+        .sheet(isPresented: isComposePresented) {
+            if let draft = appModel.activeDraft {
+                ComposeView(appModel: appModel, initialDraft: draft)
+                    .id(appModel.composeSessionId ?? UUID())
+                    .interactiveDismissDisabled(appModel.isSendingDraft)
             }
         }
         .sheet(isPresented: $isAddingAccount) {
@@ -133,6 +171,21 @@ private struct MainView: View {
         .padding(24)
     }
 
+    private func draftMenuTitle(for draft: Draft) -> String {
+        let subject = draft.subject.trimmingCharacters(in: .whitespacesAndNewlines)
+        let recipient = draft.to.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !subject.isEmpty && !recipient.isEmpty {
+            return "\(subject) - \(recipient)"
+        }
+        if !subject.isEmpty {
+            return subject
+        }
+        if !recipient.isEmpty {
+            return "(No Subject) - \(recipient)"
+        }
+        return "(Untitled Draft)"
+    }
+
     private var peripheralStatusBar: some View {
         HStack(spacing: 10) {
             if appModel.syncStatus.isSyncing {
@@ -143,7 +196,29 @@ private struct MainView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
-            if let errorText = appModel.peripheralErrorText {
+            if let triageBanner = appModel.triageBannerMessage {
+                Spacer()
+                HStack(spacing: 6) {
+                    Image(systemName: "exclamationmark.circle")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text(triageBanner)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .help(triageBanner)
+                    Button {
+                        appModel.dismissTriageBanner()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Dismiss")
+                }
+            } else if let errorText = appModel.peripheralErrorText {
                 Spacer()
                 Label(errorText, systemImage: "exclamationmark.circle")
                     .font(.caption)

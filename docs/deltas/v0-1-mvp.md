@@ -143,7 +143,7 @@ SQLite database at `~/Library/Application Support/Wisp/wisp.sqlite` managed with
   - Needs: 4
   - Done when: 3-pane collapsible UI shows Unified Inbox, accounts, folders, flat 2-line message list with subtle unread dots, and reading pane; plain-text and sanitized HTML messages load on demand on selection, with HTML rendered in JS-disabled `WKWebView` blocking all remote resources by default plus a per-message opt-in button; attachments view/save on demand; local FTS5 search filters messages (stories 2, 3, 4, 7).
   - Checks: `swift build && swift test`
-- [ ] 6. Optimistic triage actions and plain-text compose/reply/forward (MR)
+- [x] 6. Optimistic triage actions and plain-text compose/reply/forward (MR)
   - Needs: 4, 5
   - Done when: archive, trash, read/unread, star, and move update SQLite optimistically and replay via per-account serial IMAP queue with 3x backoff retry and quiet revert banner on failure; compose, reply, reply all, and forward support attachments, direct SMTP send, optional Sent append, and local draft preservation on error (stories 4, 5, 6).
   - Checks: `swift build && swift test`
