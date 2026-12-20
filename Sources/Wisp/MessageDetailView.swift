@@ -356,18 +356,10 @@ struct MessageDetailView: View {
             return
         }
 
-        let tempURL = destinationURL
-            .deletingLastPathComponent()
-            .appendingPathComponent(".wisp-save-\(UUID().uuidString)", isDirectory: false)
-        defer {
-            if FileManager.default.fileExists(atPath: tempURL.path) {
-                try? FileManager.default.removeItem(at: tempURL)
-            }
-        }
-
         do {
-            try FileManager.default.copyItem(at: sourceURL, to: tempURL)
-            _ = try FileManager.default.replaceItemAt(destinationURL, withItemAt: tempURL)
+            // Write directly without .atomic because App Sandbox NSSavePanel grants access only to destinationURL.
+            let data = try Data(contentsOf: sourceURL, options: .mappedIfSafe)
+            try data.write(to: destinationURL)
         } catch {
             appModel.reportAttachmentError("Could not save \(attachment.filename): \(error.localizedDescription)")
         }

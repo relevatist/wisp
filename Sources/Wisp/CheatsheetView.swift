@@ -1,16 +1,21 @@
+import AppKit
 import SwiftUI
 import WispCore
 
 struct CheatsheetView: View {
     let appModel: AppModel
+    @ViewState private var openConfigError: String?
 
-    private var displayConfigPath: String {
-        let path = appModel.keymapConfigURL.path
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
-        if path.hasPrefix(home) {
-            return "~" + path.dropFirst(home.count)
+    private func openKeybindingsConfig(at url: URL) {
+        openConfigError = nil
+        do {
+            try KeymapLoader.ensureConfigFileExists(at: url)
+            if !NSWorkspace.shared.open(url) {
+                openConfigError = "Could not open \(url.lastPathComponent)."
+            }
+        } catch {
+            openConfigError = "Could not open \(url.lastPathComponent): \(error.localizedDescription)"
         }
-        return path
     }
 
     var body: some View {
@@ -62,18 +67,32 @@ struct CheatsheetView: View {
 
             Divider()
 
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
                     Text("Custom overrides:")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Text(displayConfigPath)
+                        .fixedSize()
+                    Text(appModel.keymapConfigURL.path)
                         .font(.caption.monospaced())
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                    Spacer()
+                        .help(appModel.keymapConfigURL.path)
+                    Spacer(minLength: 4)
+                    Button("Open Config") {
+                        openKeybindingsConfig(at: appModel.keymapConfigURL)
+                    }
+                    .controlSize(.small)
+                    .fixedSize()
+                }
+                if let openConfigError {
+                    Text(openConfigError)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                        .lineLimit(2)
                 }
                 if !appModel.keymapWarnings.isEmpty {
                     Text(appModel.keymapWarnings.joined(separator: " "))

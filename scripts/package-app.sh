@@ -22,11 +22,18 @@ APP_NAME="Wisp"
 BUNDLE_ID="com.relevatist.wisp"
 APP_VERSION="0.1.0"
 BUILD_NUMBER="1"
+ENTITLEMENTS_PLIST="${SCRIPT_DIR}/Wisp.entitlements"
+SIGN_IDENTITY="${WISP_SIGN_IDENTITY:-"-"}"
+
+if [[ ! -f "${ENTITLEMENTS_PLIST}" ]]; then
+    echo "error: entitlements plist not found at ${ENTITLEMENTS_PLIST}" >&2
+    exit 1
+fi
 
 cd "${ROOT_DIR}"
 
-swift build -c "${CONFIGURATION}" --product "${APP_NAME}"
-BIN_DIR="$(swift build -c "${CONFIGURATION}" --show-bin-path)"
+swift build --only-use-versions-from-resolved-file -c "${CONFIGURATION}" --product "${APP_NAME}"
+BIN_DIR="$(swift build --only-use-versions-from-resolved-file -c "${CONFIGURATION}" --show-bin-path)"
 BIN_PATH="${BIN_DIR}/${APP_NAME}"
 
 if [[ ! -x "${BIN_PATH}" ]]; then
@@ -77,7 +84,10 @@ cat > "${CONTENTS_DIR}/Info.plist" <<EOF
 </plist>
 EOF
 
-codesign --force --deep --sign - "${APP_BUNDLE}"
+codesign --force --deep \
+    --entitlements "${ENTITLEMENTS_PLIST}" \
+    --sign "${SIGN_IDENTITY}" \
+    "${APP_BUNDLE}"
 codesign --verify --deep --strict "${APP_BUNDLE}"
 
 echo "Packaged and signed ${APP_BUNDLE} (${CONFIGURATION})"

@@ -22,7 +22,13 @@ Wisp is a calm, keyboard-first IMAP/SMTP e-mail client for macOS.
 open build/Wisp.app
 ```
 
-The script builds with SwiftPM, creates the app bundle, and signs it ad hoc.
+The script builds with SwiftPM, embeds macOS App Sandbox entitlements (`scripts/Wisp.entitlements`), and signs the bundle ad hoc by default.
+
+Ad-hoc signatures change on every rebuild, which can trigger repeated Keychain password prompts. To avoid that, create a local self-signed Code Signing certificate in Keychain Access and set `WISP_SIGN_IDENTITY`:
+
+```sh
+WISP_SIGN_IDENTITY="Wisp Local" ./scripts/package-app.sh
+```
 
 ## First use
 
@@ -52,7 +58,7 @@ Press `?` in the app to see the active shortcuts.
 
 ### Custom keybindings
 
-Create `~/.config/wisp/keybindings.json` (or `$XDG_CONFIG_HOME/wisp/keybindings.json`). List only the commands you want to change. A value is one chord or a list of chords. An empty list unbinds the command.
+Press `?` in Wisp and click **Open Config** to create and open `keybindings.json` (`~/Library/Containers/com.relevatist.wisp/Data/Library/Application Support/Wisp/keybindings.json`). List only the commands you want to change. A value is one chord or a list of chords. An empty list unbinds the command.
 
 ```json
 {
@@ -75,13 +81,15 @@ When you open a message, Wisp blocks all remote content. If a message has remote
 
 ## Where Wisp stores data
 
+When running `build/Wisp.app`, macOS App Sandbox stores app data inside `~/Library/Containers/com.relevatist.wisp/Data/`:
+
 | Data | Location |
 | --- | --- |
 | Passwords | macOS Keychain |
-| Mail cache (SQLite) | `~/Library/Application Support/Wisp/wisp.sqlite` |
-| Downloaded attachments | `~/Library/Caches/Wisp/attachments/` |
-| Logs | `~/Library/Logs/Wisp/wisp.log` |
-| Keybindings | `~/.config/wisp/keybindings.json` |
+| Mail cache (SQLite) | `~/Library/Containers/com.relevatist.wisp/Data/Library/Application Support/Wisp/wisp.sqlite` |
+| Downloaded attachments | `~/Library/Containers/com.relevatist.wisp/Data/Library/Caches/Wisp/attachments/` |
+| Logs | `~/Library/Containers/com.relevatist.wisp/Data/Library/Logs/Wisp/wisp.log` |
+| Keybindings | `~/Library/Containers/com.relevatist.wisp/Data/Library/Application Support/Wisp/keybindings.json` |
 
 The server is the source of truth. You can delete the mail cache, and Wisp downloads your mail again on the next sync. Logs never contain passwords or message bodies.
 
@@ -94,8 +102,9 @@ The server is the source of truth. You can delete the mail cache, and Wisp downl
 ## Development
 
 ```sh
-swift build
-swift test
+swift build --only-use-versions-from-resolved-file
+swift test --only-use-versions-from-resolved-file
+./scripts/audit-deps.sh
 ```
 
 | Path | Contents |
@@ -103,9 +112,14 @@ swift test
 | `Sources/WispCore/` | Core library: IMAP/SMTP, MIME, SQLite storage, sync, keymap, models |
 | `Sources/Wisp/` | SwiftUI app |
 | `Tests/WispTests/` | Unit and protocol tests for `WispCore` |
-| `scripts/package-app.sh` | App bundler |
+| `scripts/package-app.sh` | App bundler (enforces `Package.resolved` pins, embeds entitlements, signs) |
+| `scripts/Wisp.entitlements` | macOS App Sandbox entitlements for `Wisp.app` |
+| `scripts/audit-deps.sh` | Dependency pin, owner, and manifest audit |
 
-See [AGENTS.md](AGENTS.md) for repository rules and conventions.
+Guides and conventions:
+
+- [How to update dependencies safely](docs/how-to/update-dependencies.md)
+- [AGENTS.md](AGENTS.md)
 
 ## License
 

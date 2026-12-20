@@ -95,26 +95,37 @@ func defaultKeymapMatchesAllDefaultBindings() throws {
 }
 
 @Test
-func keymapLoaderResolvesXDGConfigHome() {
-    let home = URL(fileURLWithPath: "/Users/tester", isDirectory: true)
+func keymapLoaderResolvesApplicationSupportConfigURL() {
+    let customAppSupport = URL(fileURLWithPath: "/tmp/custom-app-support", isDirectory: true)
+    let customURL = KeymapLoader.defaultConfigURL(applicationSupportDirectory: customAppSupport)
+    #expect(customURL.path == "/tmp/custom-app-support/Wisp/keybindings.json")
 
-    let xdgURL = KeymapLoader.defaultConfigURL(
-        environment: ["XDG_CONFIG_HOME": "/tmp/custom-xdg"],
-        homeDirectory: home
-    )
-    #expect(xdgURL.path == "/tmp/custom-xdg/wisp/keybindings.json")
+    let expectedFallback = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Library", isDirectory: true)
+        .appendingPathComponent("Application Support", isDirectory: true)
+        .appendingPathComponent("Wisp", isDirectory: true)
+        .appendingPathComponent("keybindings.json", isDirectory: false)
+    let fallbackURL = KeymapLoader.defaultConfigURL(applicationSupportDirectory: nil)
+    #expect(fallbackURL.path == expectedFallback.path)
+}
 
-    let emptyXdgURL = KeymapLoader.defaultConfigURL(
-        environment: ["XDG_CONFIG_HOME": "   "],
-        homeDirectory: home
-    )
-    #expect(emptyXdgURL.path == "/Users/tester/.config/wisp/keybindings.json")
+@Test
+func keymapLoaderEnsuresConfigFileExistsWithoutOverwriting() throws {
+    let tempDir = FileManager.default.temporaryDirectory
+        .appendingPathComponent("wisp-config-create-\(UUID().uuidString)", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: tempDir) }
 
-    let defaultURL = KeymapLoader.defaultConfigURL(
-        environment: [:],
-        homeDirectory: home
-    )
-    #expect(defaultURL.path == "/Users/tester/.config/wisp/keybindings.json")
+    let configURL = tempDir
+        .appendingPathComponent("Wisp", isDirectory: true)
+        .appendingPathComponent("keybindings.json", isDirectory: false)
+
+    try KeymapLoader.ensureConfigFileExists(at: configURL)
+    #expect(try String(contentsOf: configURL, encoding: .utf8) == "{}\n")
+
+    let customJSON = "{\n  \"archive\": \"y\"\n}\n"
+    try Data(customJSON.utf8).write(to: configURL)
+    try KeymapLoader.ensureConfigFileExists(at: configURL)
+    #expect(try String(contentsOf: configURL, encoding: .utf8) == customJSON)
 }
 
 @Test

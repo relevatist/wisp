@@ -97,32 +97,34 @@ public struct KeymapLoadResult: Sendable, Equatable {
     }
 }
 
-/// Loads sparse user keybinding overrides from `$XDG_CONFIG_HOME/wisp/keybindings.json` (or
-/// `~/.config/wisp/keybindings.json`). Uses built-in `Codable` JSON rather than TOML to avoid an
-/// extra parser dependency.
+/// Loads sparse user keybinding overrides from `Application Support/Wisp/keybindings.json`.
+/// Uses built-in JSON parsing rather than TOML to avoid an extra parser dependency.
 public enum KeymapLoader {
     public static func defaultConfigURL(
-        environment: [String: String] = ProcessInfo.processInfo.environment,
-        homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser
+        applicationSupportDirectory: URL? = FileManager.default
+            .urls(for: .applicationSupportDirectory, in: .userDomainMask).first
     ) -> URL {
-        if let xdg = environment["XDG_CONFIG_HOME"]?.trimmingCharacters(in: .whitespacesAndNewlines),
-           !xdg.isEmpty {
-            return URL(fileURLWithPath: xdg, isDirectory: true)
-                .appendingPathComponent("wisp", isDirectory: true)
-                .appendingPathComponent("keybindings.json", isDirectory: false)
-        }
-        return homeDirectory
-            .appendingPathComponent(".config", isDirectory: true)
-            .appendingPathComponent("wisp", isDirectory: true)
+        let baseDirectory = applicationSupportDirectory ?? FileManager.default
+            .homeDirectoryForCurrentUser
+            .appendingPathComponent("Library", isDirectory: true)
+            .appendingPathComponent("Application Support", isDirectory: true)
+        return baseDirectory
+            .appendingPathComponent("Wisp", isDirectory: true)
             .appendingPathComponent("keybindings.json", isDirectory: false)
     }
 
-    public static func load(
-        from url: URL? = nil,
-        environment: [String: String] = ProcessInfo.processInfo.environment,
-        homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser
-    ) -> KeymapLoadResult {
-        let targetURL = url ?? defaultConfigURL(environment: environment, homeDirectory: homeDirectory)
+    public static func ensureConfigFileExists(at url: URL) throws {
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        if !FileManager.default.fileExists(atPath: url.path) {
+            try Data("{}\n".utf8).write(to: url)
+        }
+    }
+
+    public static func load(from url: URL? = nil) -> KeymapLoadResult {
+        let targetURL = url ?? defaultConfigURL()
         guard FileManager.default.fileExists(atPath: targetURL.path) else {
             return KeymapLoadResult(keymap: .default, warnings: [], configURL: targetURL)
         }

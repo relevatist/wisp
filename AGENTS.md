@@ -10,7 +10,7 @@ Repository rules and workflows for Wisp.
 - Standard commands:
   - Build: `swift build`
   - Test: `swift test`
-  - Package app bundle: `./scripts/package-app.sh` (pass `release` for a release build; outputs `build/Wisp.app`, ad-hoc signed)
+  - Package app bundle: `./scripts/package-app.sh` (pass `release` for a release build; outputs `build/Wisp.app` with App Sandbox entitlements from `scripts/Wisp.entitlements`, ad-hoc signed unless `WISP_SIGN_IDENTITY` is set)
 
 ## Architecture and Code Layout
 
@@ -32,7 +32,7 @@ Repository rules and workflows for Wisp.
   - Disable JavaScript in HTML message views.
 - Keyboard-first:
   - Expose major navigation and triage actions through single-key/chord defaults, a `Cmd+K` command palette, and a `?` cheatsheet.
-  - Keep `CommandRegistry` as the single source of truth for command metadata and bindings, with sparse user overrides in `~/.config/wisp/keybindings.json`.
+  - Keep `CommandRegistry` as the single source of truth for command metadata and bindings, with sparse user overrides in `Application Support/Wisp/keybindings.json` (`~/Library/Containers/com.relevatist.wisp/Data/Library/Application Support/Wisp/keybindings.json` when sandboxed).
 
 ## Documentation
 
