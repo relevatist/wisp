@@ -1,0 +1,42 @@
+# AGENTS.md
+
+Repository rules and workflows for Wisp.
+
+## Toolchain and Build Constraints
+
+- Target platform: macOS 15+.
+- `xcodebuild` is not active in this environment. Do not add `.xcodeproj` or `.xcworkspace` files.
+- Use Swift Package Manager (`Package.swift`) with macOS Command Line Tools for all builds and tests.
+- Standard commands:
+  - Build: `swift build`
+  - Test: `swift test`
+  - Package app bundle: `./scripts/package-app.sh` (pass `release` for a release build; outputs `build/Wisp.app`, ad-hoc signed)
+
+## Architecture and Code Layout
+
+- `Sources/WispCore/`: Core library (mail protocols, storage, sync, keymap, models). Keep all IMAP/SMTP I/O, MIME parsing, and SQLite writes off `@MainActor`.
+- `Sources/Wisp/`: SwiftUI macOS application target with targeted AppKit bridges where needed.
+- `Tests/WispTests/`: Unit and protocol tests targeting `WispCore`.
+- Store account passwords in macOS Keychain (`Security.framework`), never in SQLite or config files.
+
+## Core Principles
+
+- Calm software:
+  - No Dock badge counts.
+  - No OS notification popups or notification sounds.
+  - No numeric unread counters in the sidebar (subtle unread dot only).
+  - No modal error popups interrupting reading (use quiet peripheral status or inline errors).
+- Privacy by default:
+  - Block all remote images, stylesheets, fonts, media, tracking pixels, and external resources when opening messages.
+  - Require an explicit per-message user action to load remote content.
+  - Disable JavaScript in HTML message views.
+- Keyboard-first:
+  - Expose major navigation and triage actions through single-key/chord defaults, a `Cmd+K` command palette, and a `?` cheatsheet.
+  - Keep `CommandRegistry` as the single source of truth for command metadata and bindings, with sparse user overrides in `~/.config/wisp/keybindings.json`.
+
+## Git and Prose Conventions
+
+- Develop v0.1 steps sequentially on `feat/mvp` (one commit per completed step) before merging to `main`.
+- Use scoped commit messages (for example, `scaffold: add SwiftPM package and app bundler`).
+- Keep documentation, comments, and commit messages concise and ASCII-only.
+- Do not use em dashes; use plain `-` dashes instead.
