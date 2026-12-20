@@ -4,6 +4,8 @@ import WispCore
 struct MessageListView: View {
     let appModel: AppModel
 
+    @FocusState private var isSearchFocused: Bool
+
     private var searchQueryBinding: Binding<String> {
         Binding(
             get: { appModel.searchQuery },
@@ -25,6 +27,15 @@ struct MessageListView: View {
             content
         }
         .navigationTitle(appModel.currentListTitle)
+        .onChange(of: isSearchFocused) { _, focused in
+            appModel.isSearchFieldFocused = focused
+        }
+        .onChange(of: appModel.searchFocusTrigger) { _, _ in
+            isSearchFocused = true
+        }
+        .onChange(of: appModel.searchUnfocusTrigger) { _, _ in
+            isSearchFocused = false
+        }
     }
 
     private var searchBar: some View {
@@ -36,6 +47,7 @@ struct MessageListView: View {
             TextField("Search messages", text: searchQueryBinding)
                 .textFieldStyle(.plain)
                 .font(.callout)
+                .focused($isSearchFocused)
 
             if appModel.isSearching {
                 ProgressView()
@@ -89,16 +101,24 @@ struct MessageListView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            List(selection: selectedMessageBinding) {
-                ForEach(messages.compactMap { msg -> (Int64, Message)? in
-                    guard let id = msg.id else { return nil }
-                    return (id, msg)
-                }, id: \.0) { id, message in
-                    MessageRowView(message: message)
-                        .tag(id)
+            ScrollViewReader { proxy in
+                List(selection: selectedMessageBinding) {
+                    ForEach(messages.compactMap { msg -> (Int64, Message)? in
+                        guard let id = msg.id else { return nil }
+                        return (id, msg)
+                    }, id: \.0) { id, message in
+                        MessageRowView(message: message)
+                            .tag(id)
+                            .id(id)
+                    }
+                }
+                .listStyle(.inset)
+                .onChange(of: appModel.selectedMessageId) { _, newId in
+                    if let newId {
+                        proxy.scrollTo(newId)
+                    }
                 }
             }
-            .listStyle(.inset)
         }
     }
 }

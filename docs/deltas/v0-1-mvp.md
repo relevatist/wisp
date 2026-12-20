@@ -147,7 +147,7 @@ SQLite database at `~/Library/Application Support/Wisp/wisp.sqlite` managed with
   - Needs: 4, 5
   - Done when: archive, trash, read/unread, star, and move update SQLite optimistically and replay via per-account serial IMAP queue with 3x backoff retry and quiet revert banner on failure; compose, reply, reply all, and forward support attachments, direct SMTP send, optional Sent append, and local draft preservation on error (stories 4, 5, 6).
   - Checks: `swift build && swift test`
-- [ ] 7. Keyboard command system, configurable `keybindings.json`, and command palette (MR)
+- [x] 7. Keyboard command system, configurable `keybindings.json`, and command palette (MR)
   - Needs: 5, 6
   - Done when: `CommandRegistry` and `Keymap` drive all default single-key and chord shortcuts (`j`/`k`, `e`, `#`/`Delete`, `u`, `s`, `v`, `c`, `r`, `a`, `f`, `/`, `g i`, `Cmd+K`, `?`, `Esc`), `Cmd+K` palette and `?` cheatsheet reflect active bindings, and `~/.config/wisp/keybindings.json` overrides work with quiet warnings on invalid entries (story 8).
   - Checks: `swift build && swift test`

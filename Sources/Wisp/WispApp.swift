@@ -23,17 +23,29 @@ typealias ViewState<Value> = SwiftUI.State<Value>
 @main
 struct WispApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @ViewState private var appModel = AppModel()
+    @ViewState private var appModel: AppModel
+    @ViewState private var keyboardMonitor: KeyboardMonitor
+
+    init() {
+        let model = AppModel()
+        _appModel = ViewState(initialValue: model)
+        _keyboardMonitor = ViewState(initialValue: KeyboardMonitor(appModel: model))
+    }
 
     var body: some Scene {
         WindowGroup(WispCore.appName) {
-            MainView(appModel: appModel)
-                .task {
-                    appDelegate.onWillTerminate = { [appModel] in
-                        appModel.stop()
-                    }
-                    appModel.start()
+            MainView(appModel: appModel) { window in
+                keyboardMonitor.attach(to: window)
+            }
+            .task {
+                keyboardMonitor.start()
+
+                appDelegate.onWillTerminate = { [appModel, keyboardMonitor] in
+                    keyboardMonitor.stop()
+                    appModel.stop()
                 }
+                appModel.start()
+            }
         }
 
         Settings {
@@ -47,17 +59,18 @@ struct WispApp: App {
 
 private struct MainView: View {
     let appModel: AppModel
+    let onWindowAvailable: (NSWindow) -> Void
 
     @ViewState private var columnVisibility: NavigationSplitViewVisibility = .all
-    @ViewState private var isAddingAccount = false
-    @ViewState private var isManagingAccounts = false
 
-    private var isComposePresented: Binding<Bool> {
+    private var activeSheetBinding: Binding<ActiveSheet?> {
         Binding(
-            get: { appModel.activeDraft != nil },
-            set: { presented in
-                if !presented && !appModel.isSendingDraft {
-                    appModel.activeDraft = nil
+            get: { appModel.activeSheet },
+            set: { newValue in
+                if newValue == nil {
+                    appModel.dismissActiveSheet()
+                } else {
+                    appModel.activeSheet = newValue
                 }
             }
         )
@@ -83,6 +96,7 @@ private struct MainView: View {
             peripheralStatusBar
         }
         .frame(minWidth: 880, minHeight: 540)
+        .background(MainWindowObserver(onWindowAvailable: onWindowAvailable))
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
@@ -110,41 +124,63 @@ private struct MainView: View {
                 } label: {
                     Label("Refresh", systemImage: "arrow.clockwise")
                 }
-                .keyboardShortcut("r", modifiers: .command)
                 .disabled(appModel.accounts.isEmpty || appModel.syncStatus.isSyncing)
 
                 Button {
-                    isManagingAccounts = true
+                    appModel.perform(command: .openCommandPalette)
+                } label: {
+                    Label("Commands", systemImage: "command")
+                }
+                .help("Command Palette (\(appModel.keymap.displayBinding(for: .openCommandPalette)))")
+
+                Button {
+                    appModel.perform(command: .showCheatsheet)
+                } label: {
+                    Label("Shortcuts", systemImage: "keyboard")
+                }
+                .help("Keyboard Shortcuts (\(appModel.keymap.displayBinding(for: .showCheatsheet)))")
+
+                Button {
+                    appModel.presentSheet(.manageAccounts)
                 } label: {
                     Label("Accounts", systemImage: "person.crop.circle")
                 }
             }
         }
-        .sheet(isPresented: isComposePresented) {
-            if let draft = appModel.activeDraft {
-                ComposeView(appModel: appModel, initialDraft: draft)
-                    .id(appModel.composeSessionId ?? UUID())
-                    .interactiveDismissDisabled(appModel.isSendingDraft)
-            }
-        }
-        .sheet(isPresented: $isAddingAccount) {
-            AccountEditorSheet(appModel: appModel)
-        }
-        .sheet(isPresented: $isManagingAccounts) {
-            VStack(spacing: 0) {
-                AccountsView(appModel: appModel)
-                Divider()
-                HStack {
-                    Spacer()
-                    Button("Done") {
-                        isManagingAccounts = false
-                    }
-                    .keyboardShortcut(.defaultAction)
+        .sheet(item: activeSheetBinding, onDismiss: {
+            appModel.handleSheetDismissed()
+        }) { sheet in
+            switch sheet {
+            case .compose(let sessionId):
+                if let draft = appModel.activeDraft {
+                    ComposeView(appModel: appModel, initialDraft: draft)
+                        .id(sessionId)
+                        .interactiveDismissDisabled(appModel.isSendingDraft)
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
+            case .addAccount:
+                AccountEditorSheet(appModel: appModel)
+            case .manageAccounts:
+                VStack(spacing: 0) {
+                    AccountsView(appModel: appModel)
+                    Divider()
+                    HStack {
+                        Spacer()
+                        Button("Done") {
+                            appModel.dismissActiveSheet()
+                        }
+                        .keyboardShortcut(.defaultAction)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                }
+                .frame(width: 540, height: 380)
+            case .commandPalette:
+                CommandPaletteView(appModel: appModel)
+            case .cheatsheet:
+                CheatsheetView(appModel: appModel)
+            case .moveToFolder:
+                MoveToFolderSheet(appModel: appModel)
             }
-            .frame(width: 540, height: 380)
         }
     }
 
@@ -162,7 +198,7 @@ private struct MainView: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 380)
             Button("Add Account") {
-                isAddingAccount = true
+                appModel.presentSheet(.addAccount)
             }
             .buttonStyle(.borderedProminent)
             Spacer()
@@ -198,25 +234,13 @@ private struct MainView: View {
 
             if let triageBanner = appModel.triageBannerMessage {
                 Spacer()
-                HStack(spacing: 6) {
-                    Image(systemName: "exclamationmark.circle")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text(triageBanner)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .help(triageBanner)
-                    Button {
-                        appModel.dismissTriageBanner()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.plain)
-                    .help("Dismiss")
+                dismissibleBanner(triageBanner) {
+                    appModel.dismissTriageBanner()
+                }
+            } else if let keymapBanner = appModel.keymapBannerMessage {
+                Spacer()
+                dismissibleBanner(keymapBanner) {
+                    appModel.dismissKeymapBanner()
                 }
             } else if let errorText = appModel.peripheralErrorText {
                 Spacer()
@@ -233,5 +257,58 @@ private struct MainView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 6)
         .background(.bar)
+    }
+
+    private func dismissibleBanner(_ message: String, onDismiss: @escaping () -> Void) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "exclamationmark.circle")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text(message)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .help(message)
+            Button {
+                onDismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            .help("Dismiss")
+        }
+    }
+}
+
+private struct MainWindowObserver: NSViewRepresentable {
+    let onWindowAvailable: (NSWindow) -> Void
+
+    func makeNSView(context: Context) -> NSView {
+        let view = WindowReportingView()
+        view.onWindowAvailable = onWindowAvailable
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        if let reportingView = nsView as? WindowReportingView {
+            reportingView.onWindowAvailable = onWindowAvailable
+            if let window = reportingView.window {
+                onWindowAvailable(window)
+            }
+        }
+    }
+
+    private final class WindowReportingView: NSView {
+        var onWindowAvailable: ((NSWindow) -> Void)?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let window {
+                onWindowAvailable?(window)
+            }
+        }
     }
 }

@@ -33,7 +33,7 @@ struct SidebarView: View {
                         ForEach(accountMailboxes, id: \.imapName) { mailbox in
                             Label(
                                 displayLabel(for: mailbox, in: accountMailboxes),
-                                systemImage: Self.iconName(for: mailbox.role)
+                                systemImage: mailbox.role.systemImageName
                             )
                             .tag(SidebarSelection.mailbox(mailbox))
                         }
@@ -54,9 +54,11 @@ struct SidebarView: View {
         }
         return appModel.mailboxDisplayName(mailbox)
     }
+}
 
-    private static func iconName(for role: MailboxRole) -> String {
-        switch role {
+extension MailboxRole {
+    var systemImageName: String {
+        switch self {
         case .inbox: return "tray"
         case .sent: return "paperplane"
         case .archive: return "archivebox"

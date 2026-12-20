@@ -36,6 +36,32 @@ enum SidebarSelection: Hashable, Sendable {
     }
 }
 
+enum ActiveSheet: Identifiable, Equatable, Sendable {
+    case compose(UUID)
+    case addAccount
+    case manageAccounts
+    case commandPalette
+    case cheatsheet
+    case moveToFolder
+
+    var id: String {
+        switch self {
+        case .compose(let sessionId):
+            return "compose-\(sessionId.uuidString)"
+        case .addAccount:
+            return "addAccount"
+        case .manageAccounts:
+            return "manageAccounts"
+        case .commandPalette:
+            return "commandPalette"
+        case .cheatsheet:
+            return "cheatsheet"
+        case .moveToFolder:
+            return "moveToFolder"
+        }
+    }
+}
+
 @MainActor
 @Observable
 final class AppModel {
@@ -53,6 +79,81 @@ final class AppModel {
     private(set) var syncStatus = SyncStatus()
     private(set) var startupError: String?
     private(set) var triageBannerMessage: String?
+
+    private(set) var keymap: Keymap = .default
+    private(set) var keymapConfigURL: URL = KeymapLoader.defaultConfigURL()
+    private(set) var keymapWarnings: [String] = []
+    private(set) var keymapBannerMessage: String?
+
+    var activeSheet: ActiveSheet?
+    @ObservationIgnored private var pendingSheet: ActiveSheet?
+    @ObservationIgnored private var pendingSearchFocus = false
+
+    var searchFocusTrigger: Int = 0
+    var searchUnfocusTrigger: Int = 0
+    var isSearchFieldFocused: Bool = false
+
+    var isCommandPalettePresented: Bool {
+        activeSheet == .commandPalette
+    }
+
+    var isCheatsheetPresented: Bool {
+        activeSheet == .cheatsheet
+    }
+
+    var isMoveToFolderPresented: Bool {
+        activeSheet == .moveToFolder
+    }
+
+    var hasBlockingSheetPresented: Bool {
+        if activeDraft != nil {
+            return true
+        }
+        switch activeSheet {
+        case .compose, .addAccount, .manageAccounts:
+            return true
+        case .commandPalette, .cheatsheet, .moveToFolder, nil:
+            return false
+        }
+    }
+
+    func presentSheet(_ sheet: ActiveSheet) {
+        pendingSearchFocus = false
+        if activeSheet == sheet {
+            return
+        }
+        if activeSheet != nil {
+            pendingSheet = sheet
+            activeSheet = nil
+        } else {
+            activeSheet = sheet
+        }
+    }
+
+    func dismissActiveSheet() {
+        pendingSheet = nil
+        if case .compose = activeSheet, !isSendingDraft {
+            activeDraft = nil
+            composeSessionId = nil
+        }
+        activeSheet = nil
+    }
+
+    func handleSheetDismissed() {
+        if let next = pendingSheet {
+            pendingSheet = nil
+            activeSheet = next
+            return
+        }
+        if activeSheet == nil, activeDraft != nil, !isSendingDraft {
+            activeDraft = nil
+            composeSessionId = nil
+        }
+        if pendingSearchFocus {
+            pendingSearchFocus = false
+            searchFocusTrigger += 1
+        }
+    }
 
     var activeDraft: Draft?
     private(set) var composeSessionId: UUID?
@@ -145,6 +246,14 @@ final class AppModel {
         self.triageService = TriageService(mailStore: store, syncEngine: engine)
         self.composeService = ComposeService(mailStore: store, secretStore: secrets, syncEngine: engine)
         self.startupError = initError
+
+        let keymapResult = KeymapLoader.load()
+        self.keymap = keymapResult.keymap
+        self.keymapConfigURL = keymapResult.configURL
+        self.keymapWarnings = keymapResult.warnings
+        if !keymapResult.warnings.isEmpty {
+            self.keymapBannerMessage = keymapResult.warnings.joined(separator: " ")
+        }
     }
 
     func start() {
@@ -401,6 +510,105 @@ final class AppModel {
         triageBannerMessage = nil
     }
 
+    func dismissKeymapBanner() {
+        keymapBannerMessage = nil
+    }
+
+    // MARK: - Keyboard Commands
+
+    func selectNextMessage() {
+        let messages = displayedMessages
+        guard !messages.isEmpty else { return }
+        if let currentId = selectedMessageId,
+           let idx = messages.firstIndex(where: { $0.id == currentId }) {
+            if idx + 1 < messages.count {
+                selectedMessageId = messages[idx + 1].id
+            }
+        } else {
+            selectedMessageId = messages.first?.id
+        }
+    }
+
+    func selectPreviousMessage() {
+        let messages = displayedMessages
+        guard !messages.isEmpty else { return }
+        if let currentId = selectedMessageId,
+           let idx = messages.firstIndex(where: { $0.id == currentId }) {
+            if idx > 0 {
+                selectedMessageId = messages[idx - 1].id
+            }
+        } else {
+            selectedMessageId = messages.last?.id
+        }
+    }
+
+    func goToInbox() {
+        if !searchQuery.isEmpty {
+            clearSearch()
+        }
+        sidebarSelection = .unifiedInbox
+    }
+
+    func perform(command: AppCommand) {
+        switch command {
+        case .nextMessage:
+            selectNextMessage()
+        case .previousMessage:
+            selectPreviousMessage()
+        case .archive:
+            archiveSelectedMessage()
+        case .trash:
+            trashSelectedMessage()
+        case .toggleRead:
+            toggleReadSelectedMessage()
+        case .toggleStar:
+            toggleStarSelectedMessage()
+        case .moveToFolder:
+            guard selectedMessage != nil, !moveTargetsForSelectedMessage().isEmpty else { return }
+            presentSheet(.moveToFolder)
+        case .compose:
+            startCompose()
+        case .reply:
+            startReply(replyAll: false)
+        case .replyAll:
+            startReply(replyAll: true)
+        case .forward:
+            startForward()
+        case .focusSearch:
+            if activeSheet != nil {
+                pendingSearchFocus = true
+                dismissActiveSheet()
+            } else {
+                searchFocusTrigger += 1
+            }
+        case .goToInbox:
+            goToInbox()
+        case .openCommandPalette:
+            if activeSheet == .commandPalette {
+                dismissActiveSheet()
+            } else {
+                presentSheet(.commandPalette)
+            }
+        case .showCheatsheet:
+            if activeSheet == .cheatsheet {
+                dismissActiveSheet()
+            } else {
+                presentSheet(.cheatsheet)
+            }
+        case .refresh:
+            if !accounts.isEmpty && !syncStatus.isSyncing {
+                refreshAll()
+            }
+        case .dismiss:
+            if isCommandPalettePresented || isCheatsheetPresented || isMoveToFolderPresented {
+                dismissActiveSheet()
+            } else if isSearchFieldFocused || !searchQuery.isEmpty {
+                clearSearch()
+                searchUnfocusTrigger += 1
+            }
+        }
+    }
+
     // MARK: - Triage Actions
 
     func moveTargetsForSelectedMessage() -> [Mailbox] {
@@ -566,9 +774,11 @@ final class AppModel {
             accountId = selectedMessage?.accountId ?? accounts.first?.id
         }
         guard let accountId else { return }
+        let sessionId = UUID()
         activeDraft = composeService.newDraft(accountId: accountId)
         composeError = nil
-        composeSessionId = UUID()
+        composeSessionId = sessionId
+        presentSheet(.compose(sessionId))
     }
 
     func startReply(replyAll: Bool) {
@@ -576,9 +786,11 @@ final class AppModel {
               let account = accounts.first(where: { $0.id == message.accountId }) else {
             return
         }
+        let sessionId = UUID()
         activeDraft = composeService.replyDraft(to: message, account: account, replyAll: replyAll)
         composeError = nil
-        composeSessionId = UUID()
+        composeSessionId = sessionId
+        presentSheet(.compose(sessionId))
     }
 
     func startForward() {
@@ -586,15 +798,19 @@ final class AppModel {
               let account = accounts.first(where: { $0.id == message.accountId }) else {
             return
         }
+        let sessionId = UUID()
         activeDraft = composeService.forwardDraft(of: message, account: account)
         composeError = nil
-        composeSessionId = UUID()
+        composeSessionId = sessionId
+        presentSheet(.compose(sessionId))
     }
 
     func openDraft(_ draft: Draft) {
+        let sessionId = UUID()
         activeDraft = draft
         composeError = nil
-        composeSessionId = UUID()
+        composeSessionId = sessionId
+        presentSheet(.compose(sessionId))
     }
 
     func saveActiveDraft(_ draft: Draft) async {
@@ -603,6 +819,9 @@ final class AppModel {
             _ = try await composeService.saveDraft(draft)
             activeDraft = nil
             composeSessionId = nil
+            if case .compose = activeSheet {
+                activeSheet = nil
+            }
             await reloadDrafts()
         } catch {
             composeError = error.localizedDescription
@@ -623,6 +842,9 @@ final class AppModel {
             let result = try await composeService.send(draft: persisted)
             activeDraft = nil
             composeSessionId = nil
+            if case .compose = activeSheet {
+                activeSheet = nil
+            }
             if let warning = result.sentAppendWarning {
                 triageBannerMessage = warning
             }
@@ -638,6 +860,9 @@ final class AppModel {
         activeDraft = nil
         composeSessionId = nil
         composeError = nil
+        if case .compose = activeSheet {
+            activeSheet = nil
+        }
 
         if let draftId {
             let service = composeService
