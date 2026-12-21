@@ -48,6 +48,7 @@ Repository rules and workflows for Wisp.
 ## Git and Prose Conventions
 
 - Develop v0.1 steps sequentially on `feat/mvp` (one commit per completed step) before merging to `main`.
+- For delta plans, each code step produces one commit on the current feature branch (rather than a separate pull/merge request per step), merged to `main` once ready.
 - Use scoped commit messages (for example, `scaffold: add SwiftPM package and app bundler`).
 - Keep documentation, comments, and commit messages concise and ASCII-only.
 - Do not use em dashes; use plain `-` dashes instead.
