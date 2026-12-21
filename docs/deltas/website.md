@@ -137,7 +137,7 @@ Rejected: Client-side JS framework (React, Vue, or similar), because the site is
   - Done when: All Diataxis docs build to `/docs/<section>/<slug>/` with `docs/deltas/` excluded; relative `.md` links work on both GitHub and the site; Pagefind search returns results on `/docs/`; mobile docs menu and sticky TOC work; frontmatter is added to `docs/how-to/update-dependencies.md`; initial user docs (`getting-started.md`, `keyboard-shortcuts.md`, `data-and-privacy.md`) are published and linked from `README.md` (user stories 2 and 3).
   - Checks: `cd site && npm run lint && npm run build`
 
-- [ ] 5. Add Cloudflare Workers Static Assets config and deploy workflow (MR)
+- [x] 5. Add Cloudflare Workers Static Assets config and deploy workflow (MR)
   - Needs: 4
   - Done when: `site/wrangler.json` (`wisp-email` Worker serving `./dist`) and `.github/workflows/deploy-site.yml` (SHA-pinned `cloudflare/wrangler-action`) are in place and local lint and build pass.
   - Checks: `cd site && npm run lint && npm run build`
