@@ -116,8 +116,11 @@ swift test --only-use-versions-from-resolved-file
 | `scripts/Wisp.entitlements` | macOS App Sandbox entitlements for `Wisp.app` |
 | `scripts/audit-deps.sh` | Dependency pin, owner, and manifest audit |
 
-Guides and conventions:
+Documentation:
 
+- [Getting started](docs/tutorials/getting-started.md)
+- [Keyboard shortcuts](docs/reference/keyboard-shortcuts.md)
+- [Data, privacy, and troubleshooting](docs/reference/data-and-privacy.md)
 - [How to update dependencies safely](docs/how-to/update-dependencies.md)
 - [AGENTS.md](AGENTS.md)
 

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && pagefind --site dist",
     "preview": "astro preview",
     "lint": "biome check . && astro check"
   },
@@ -15,7 +15,9 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@astrojs/markdown-satteri": "^0.5.0",
     "@biomejs/biome": "^2.6.11",
+    "pagefind": "^1.6.0",
     "typescript": "^6.0.3"
   },
   "overrides": {

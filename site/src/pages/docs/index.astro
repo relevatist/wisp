@@ -1,0 +1,69 @@
+---
+import { getCollection } from "astro:content";
+import DocsIcon from "../../components/DocsIcon.astro";
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import { getDocUrl, groupDocs, SECTION_ORDER } from "../../lib/docs";
+
+const entries = await getCollection("docs");
+const groups = groupDocs(entries, SECTION_ORDER);
+const startEntry = entries.find((e) => e.id === "tutorials/getting-started");
+---
+
+<DocsLayout
+  title="Documentation - Wisp"
+  description="Browse Wisp tutorials, how-to guides, and reference documentation."
+  groups={groups}
+>
+  <div class="docs-index" data-pagefind-ignore>
+    <div class="docs-index-head">
+      <p class="docs-eyebrow">Documentation</p>
+      <h1 class="docs-h1">Wisp docs</h1>
+      <p class="docs-lead">
+        Documentation is grouped by purpose: tutorials for getting started,
+        how-to guides for specific tasks, and reference pages for looking up
+        details.
+      </p>
+    </div>
+
+    {
+      startEntry && (
+        <a href={getDocUrl(startEntry)} class="docs-start-card">
+          <span class="docs-start-text">
+            <span class="docs-start-label">New to Wisp</span>
+            <span class="docs-start-title">{startEntry.data.title}</span>
+          </span>
+          <DocsIcon paths={["M5 12h14M13 6l6 6-6 6"]} size={20} />
+        </a>
+      )
+    }
+
+    <div class="docs-section-grid">
+      {
+        groups.map(({ section, entries: sectionEntries }) => (
+          <section id={section.id} class="docs-section-card">
+            <div class="docs-section-card-head">
+              <span class="docs-section-icon">
+                <DocsIcon paths={section.iconPaths} size={18} />
+              </span>
+              <div>
+                <h2>{section.title}</h2>
+                <span class="docs-section-orientation">
+                  {section.orientation}
+                </span>
+              </div>
+            </div>
+            <p class="docs-section-desc">{section.description}</p>
+            <ul class="docs-section-links">
+              {sectionEntries.map((entry) => (
+                <li>
+                  <a href={getDocUrl(entry)}>{entry.data.title}</a>
+                  <span>{entry.data.description}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      }
+    </div>
+  </div>
+</DocsLayout>

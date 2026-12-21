@@ -1,4 +1,8 @@
-# How to update dependencies safely
+---
+title: Update dependencies safely
+description: Audit SwiftPM dependency updates and verify commit SHAs before building or running Wisp.
+order: 1
+---
 
 Use this procedure when updating SwiftPM dependencies in Wisp so that malicious or unexpected upstream changes are caught before running `swift test` or launching `Wisp.app`.
 

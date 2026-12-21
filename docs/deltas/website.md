@@ -132,7 +132,7 @@ Rejected: Client-side JS framework (React, Vue, or similar), because the site is
   - Done when: `tokens.css` and SVG marks/favicon are imported from `wisp-handoff/` into `site/`; Home (`/`) renders in light and dark modes with real v0.1 copy, shortcuts, optimized light/dark WebP `<picture>` screenshots, and mobile disclosure menu (user story 1); passes 4.5:1 contrast and `<= 720px` responsive checks; `.github/workflows/ci.yml` runs the `ubuntu-latest` `site` lint and build job; `AGENTS.md` lists site build and lint commands.
   - Checks: `cd site && npm ci && npm run lint && npm run build`
 
-- [ ] 4. Add Docs layout, Diataxis collection, Pagefind search, and initial user docs (MR)
+- [x] 4. Add Docs layout, Diataxis collection, Pagefind search, and initial user docs (MR)
   - Needs: 3
   - Done when: All Diataxis docs build to `/docs/<section>/<slug>/` with `docs/deltas/` excluded; relative `.md` links work on both GitHub and the site; Pagefind search returns results on `/docs/`; mobile docs menu and sticky TOC work; frontmatter is added to `docs/how-to/update-dependencies.md`; initial user docs (`getting-started.md`, `keyboard-shortcuts.md`, `data-and-privacy.md`) are published and linked from `README.md` (user stories 2 and 3).
   - Checks: `cd site && npm run lint && npm run build`
