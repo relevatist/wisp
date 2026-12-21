@@ -1,0 +1,125 @@
+---
+import BrandMark from "../components/BrandMark.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const pillars = [
+  {
+    title: "Calm",
+    body: "No Dock badge counts, no notification popups or sounds, and no numeric unread counters. Errors show quietly in the status bar.",
+  },
+  {
+    title: "Private by default",
+    body: "Remote images, styles, fonts, and tracking pixels stay blocked until you request them for a message. JavaScript is always off.",
+  },
+  {
+    title: "Keyboard-first",
+    body: "Single-key triage, a Cmd+K command palette, a ? shortcut cheatsheet, and sparse custom bindings in keybindings.json.",
+  },
+];
+
+const shortcuts = [
+  { keys: ["j", "k"], label: "Next and previous" },
+  { keys: ["e"], label: "Archive" },
+  { keys: ["r"], label: "Reply" },
+  { keys: ["c"], label: "Compose" },
+  { keys: ["/"], label: "Search" },
+  { keys: ["#"], label: "Trash" },
+  { keys: ["u"], label: "Toggle read" },
+  { keys: ["Cmd+K"], label: "Command palette" },
+];
+---
+
+<BaseLayout title="Wisp - calm, keyboard-first email for macOS">
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <h1>Email, without the noise.</h1>
+      <p class="hero-lead">
+        Wisp is a calm, keyboard-first IMAP/SMTP mail client for macOS. Private
+        by default and built natively in Swift.
+      </p>
+      <div class="cta-row">
+        <a href="/docs/tutorials/getting-started/" class="btn btn-primary">
+          Get started
+        </a>
+        <a
+          href="https://github.com/relevatist/wisp"
+          class="btn btn-secondary"
+        >
+          View on GitHub
+        </a>
+      </div>
+      <p class="hero-meta">
+        Open source (Apache 2.0) - Requires macOS 15 or later - v0.1 alpha
+      </p>
+      <div class="hero-shot">
+        <picture>
+          <source
+            srcset="/images/hero-dark.webp"
+            type="image/webp"
+            media="(prefers-color-scheme: dark)"
+          />
+          <img
+            src="/images/hero-light.webp"
+            alt="Wisp mail client on macOS showing the Unified Inbox and an open message"
+            width="2024"
+            height="1408"
+          />
+        </picture>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" aria-labelledby="features-heading" class="section">
+    <div class="wrap section-stack">
+      <h2 id="features-heading">Everything email needs. Nothing it doesn't.</h2>
+      <div class="g3">
+        {pillars.map((pillar) => (
+          <div class="card">
+            <h3>{pillar.title}</h3>
+            <p>{pillar.body}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="shortcuts" aria-labelledby="shortcuts-heading" class="section">
+    <div class="wrap section-stack">
+      <div class="section-head">
+        <h2 id="shortcuts-heading">Every action is one key away.</h2>
+        <p class="section-lead">
+          Learn a handful of keys and move through your inbox without leaving
+          the keyboard.{" "}
+          <a href="/docs/reference/keyboard-shortcuts/">See all shortcuts</a>
+        </p>
+      </div>
+      <div class="g4">
+        {shortcuts.map((shortcut) => (
+          <div class="shortcut-tile">
+            <span class="shortcut-keys">
+              {shortcut.keys.map((key) => (
+                <kbd>{key}</kbd>
+              ))}
+            </span>
+            <span class="shortcut-label">{shortcut.label}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="cta-heading" class="section-cta">
+    <div class="wrap">
+      <div class="cta-panel">
+        <BrandMark width={120} height={60} />
+        <h2 id="cta-heading">Let your inbox go quiet.</h2>
+        <div class="cta-row">
+          <a href="/docs/tutorials/getting-started/" class="btn btn-primary">
+            Get started
+          </a>
+          <a href="/docs/" class="btn btn-secondary">Read the docs</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

@@ -11,6 +11,9 @@ Repository rules and workflows for Wisp.
   - Build: `swift build`
   - Test: `swift test`
   - Package app bundle: `./scripts/package-app.sh` (pass `release` for a release build; outputs `build/Wisp.app` with App Sandbox entitlements from `scripts/Wisp.entitlements`, ad-hoc signed unless `WISP_SIGN_IDENTITY` is set)
+  - Site dev server: `cd site && npm run dev`
+  - Site lint: `cd site && npm run lint`
+  - Site build: `cd site && npm run build`
 
 ## Architecture and Code Layout
 

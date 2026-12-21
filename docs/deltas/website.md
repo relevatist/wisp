@@ -123,11 +123,11 @@ Rejected: Client-side JS framework (React, Vue, or similar), because the site is
   - Done when: Launching a debug build with `--demo` opens the 3-pane UI with seeded fake mail, disables sync (zero network calls), and does not touch the user's real SQLite database or Keychain.
   - Checks: `swift build --only-use-versions-from-resolved-file && swift build -c release --only-use-versions-from-resolved-file && swift test --only-use-versions-from-resolved-file`
 
-- [ ] 2. Capture light and dark screenshots of Wisp in demo mode (manual)
+- [x] 2. Capture light and dark screenshots of Wisp in demo mode (manual)
   - Needs: 1
   - Done when: Light and dark screenshots of the demo window are captured locally and ready for WebP optimization in step 3.
 
-- [ ] 3. Scaffold the static site, build Home with light/dark hero screenshots, and add the site CI job (MR)
+- [x] 3. Scaffold the static site, build Home with light/dark hero screenshots, and add the site CI job (MR)
   - Needs: 2
   - Done when: `tokens.css` and SVG marks/favicon are imported from `wisp-handoff/` into `site/`; Home (`/`) renders in light and dark modes with real v0.1 copy, shortcuts, optimized light/dark WebP `<picture>` screenshots, and mobile disclosure menu (user story 1); passes 4.5:1 contrast and `<= 720px` responsive checks; `.github/workflows/ci.yml` runs the `ubuntu-latest` `site` lint and build job; `AGENTS.md` lists site build and lint commands.
   - Checks: `cd site && npm ci && npm run lint && npm run build`

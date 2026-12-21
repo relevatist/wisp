@@ -1,0 +1,118 @@
+---
+import BrandMark from "./BrandMark.astro";
+
+const isDocs =
+  Astro.url.pathname === "/docs" || Astro.url.pathname.startsWith("/docs/");
+---
+
+<header class="site-header" id="site-header">
+  <div class="wrap header-inner">
+    <a href="/" aria-label="Wisp home" class="brand-link">
+      <BrandMark width={56} height={28} showWordmark={true} />
+    </a>
+
+    <nav aria-label="Main" class="navlinks">
+      <a href="/#features">Features</a>
+      <a href="/#shortcuts">Shortcuts</a>
+      <a href="/docs/" aria-current={isDocs ? "page" : undefined}>Docs</a>
+      <a href="https://github.com/relevatist/wisp">GitHub</a>
+    </nav>
+
+    <button
+      type="button"
+      class="menubtn"
+      id="mobile-menu-toggle"
+      aria-label="Open menu"
+      aria-expanded="false"
+      aria-controls="mobile-menu"
+    >
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+      >
+        <path d="M4 7h16M4 12h16M4 17h16"></path>
+      </svg>
+    </button>
+  </div>
+
+  <nav
+    id="mobile-menu"
+    class="mobile-menu"
+    aria-label="Mobile menu"
+    hidden
+  >
+    <div class="wrap mobile-menu-inner">
+      <a href="/#features" class="mobile-menu-link">Features</a>
+      <a href="/#shortcuts" class="mobile-menu-link">Shortcuts</a>
+      <a
+        href="/docs/"
+        class="mobile-menu-link"
+        aria-current={isDocs ? "page" : undefined}
+      >
+        Docs
+      </a>
+      <a
+        href="https://github.com/relevatist/wisp"
+        class="mobile-menu-link"
+      >
+        GitHub
+      </a>
+    </div>
+  </nav>
+</header>
+
+<script is:inline>
+  (() => {
+    const header = document.getElementById("site-header");
+    const menuBtn = document.getElementById("mobile-menu-toggle");
+    const menu = document.getElementById("mobile-menu");
+    if (!menuBtn || !menu) return;
+
+    const setMenuOpen = (open) => {
+      menu.classList.toggle("is-open", open);
+      menu.hidden = !open;
+      menuBtn.setAttribute("aria-expanded", String(open));
+      menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    };
+
+    menuBtn.addEventListener("click", () => {
+      setMenuOpen(menuBtn.getAttribute("aria-expanded") !== "true");
+    });
+
+    menu.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => setMenuOpen(false));
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (
+        event.key === "Escape" &&
+        menuBtn.getAttribute("aria-expanded") === "true"
+      ) {
+        setMenuOpen(false);
+        menuBtn.focus();
+      }
+    });
+
+    document.addEventListener("click", (event) => {
+      if (
+        menuBtn.getAttribute("aria-expanded") === "true" &&
+        header &&
+        event.target instanceof Node &&
+        !header.contains(event.target)
+      ) {
+        setMenuOpen(false);
+      }
+    });
+
+    const desktopMedia = window.matchMedia("(min-width: 721px)");
+    desktopMedia.addEventListener("change", (event) => {
+      if (event.matches) setMenuOpen(false);
+    });
+  })();
+</script>

@@ -5,3 +5,6 @@ build/
 *.xcuserdata
 xcuserdata/
 DerivedData/
+site/dist/
+site/.astro/
+site/node_modules/
