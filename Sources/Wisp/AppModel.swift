@@ -65,6 +65,10 @@ enum ActiveSheet: Identifiable, Equatable, Sendable {
 @MainActor
 @Observable
 final class AppModel {
+    #if DEBUG
+    let isDemoMode: Bool
+    #endif
+
     let mailStore: any MailStore
     let secretStore: any SecretStore
     let accountService: AccountService
@@ -229,7 +233,93 @@ final class AppModel {
 
     static let autoMarkReadDelay: Duration = .milliseconds(800)
 
-    init() {
+    private struct Dependencies {
+        let mailStore: any MailStore
+        let secretStore: any SecretStore
+        let accountService: AccountService
+        let syncEngine: SyncEngine
+        let contentLoader: MessageContentLoader
+        let triageService: TriageService
+        let composeService: ComposeService
+        let startupError: String?
+        let keymap: Keymap
+        let keymapConfigURL: URL
+        let keymapWarnings: [String]
+        let keymapBannerMessage: String?
+    }
+
+    #if DEBUG
+    convenience init(demoMode: Bool = false) {
+        self.init(
+            dependencies: demoMode ? Self.makeDemoDependencies() : Self.makeProductionDependencies(),
+            isDemoMode: demoMode
+        )
+    }
+
+    private static func makeDemoDependencies() -> Dependencies {
+        let store: any MailStore
+        do {
+            store = try GRDBMailStore.inMemory()
+        } catch {
+            fatalError("Unable to initialize in-memory demo mail store: \(error)")
+        }
+
+        let secrets = InMemorySecretStore()
+        let engine = SyncEngine(
+            mailStore: store,
+            secretStore: secrets,
+            imapClientFactory: DemoFixture.disabledIMAPClientFactory
+        )
+        return Dependencies(
+            mailStore: store,
+            secretStore: secrets,
+            accountService: AccountService(
+                mailStore: store,
+                secretStore: secrets,
+                imapClientFactory: DemoFixture.disabledIMAPClientFactory,
+                smtpClientFactory: DemoFixture.disabledSMTPClientFactory
+            ),
+            syncEngine: engine,
+            contentLoader: MessageContentLoader(mailStore: store, syncEngine: engine),
+            triageService: TriageService(mailStore: store, syncEngine: engine),
+            composeService: ComposeService(
+                mailStore: store,
+                secretStore: secrets,
+                syncEngine: engine,
+                smtpClientFactory: DemoFixture.disabledSMTPClientFactory
+            ),
+            startupError: nil,
+            keymap: .default,
+            keymapConfigURL: KeymapLoader.defaultConfigURL(),
+            keymapWarnings: [],
+            keymapBannerMessage: nil
+        )
+    }
+    #else
+    convenience init() {
+        self.init(dependencies: Self.makeProductionDependencies(), isDemoMode: false)
+    }
+    #endif
+
+    private init(dependencies deps: Dependencies, isDemoMode: Bool) {
+        #if DEBUG
+        self.isDemoMode = isDemoMode
+        #endif
+        self.mailStore = deps.mailStore
+        self.secretStore = deps.secretStore
+        self.accountService = deps.accountService
+        self.syncEngine = deps.syncEngine
+        self.contentLoader = deps.contentLoader
+        self.triageService = deps.triageService
+        self.composeService = deps.composeService
+        self.startupError = deps.startupError
+        self.keymap = deps.keymap
+        self.keymapConfigURL = deps.keymapConfigURL
+        self.keymapWarnings = deps.keymapWarnings
+        self.keymapBannerMessage = deps.keymapBannerMessage
+    }
+
+    private static func makeProductionDependencies() -> Dependencies {
         let store: any MailStore
         var initError: String?
         do {
@@ -246,28 +336,56 @@ final class AppModel {
 
         let secrets = KeychainSecretStore()
         let engine = SyncEngine(mailStore: store, secretStore: secrets)
-        self.mailStore = store
-        self.secretStore = secrets
-        self.accountService = AccountService(mailStore: store, secretStore: secrets)
-        self.syncEngine = engine
-        self.contentLoader = MessageContentLoader(mailStore: store, syncEngine: engine)
-        self.triageService = TriageService(mailStore: store, syncEngine: engine)
-        self.composeService = ComposeService(mailStore: store, secretStore: secrets, syncEngine: engine)
-        self.startupError = initError
-
         let keymapResult = KeymapLoader.load()
-        self.keymap = keymapResult.keymap
-        self.keymapConfigURL = keymapResult.configURL
-        self.keymapWarnings = keymapResult.warnings
-        if !keymapResult.warnings.isEmpty {
-            self.keymapBannerMessage = keymapResult.warnings.joined(separator: " ")
-        }
+        let banner = keymapResult.warnings.isEmpty ? nil : keymapResult.warnings.joined(separator: " ")
+
+        return Dependencies(
+            mailStore: store,
+            secretStore: secrets,
+            accountService: AccountService(mailStore: store, secretStore: secrets),
+            syncEngine: engine,
+            contentLoader: MessageContentLoader(mailStore: store, syncEngine: engine),
+            triageService: TriageService(mailStore: store, syncEngine: engine),
+            composeService: ComposeService(mailStore: store, secretStore: secrets, syncEngine: engine),
+            startupError: initError,
+            keymap: keymapResult.keymap,
+            keymapConfigURL: keymapResult.configURL,
+            keymapWarnings: keymapResult.warnings,
+            keymapBannerMessage: banner
+        )
     }
 
     func start() {
         guard !hasStarted else { return }
         hasStarted = true
 
+        #if DEBUG
+        if isDemoMode {
+            let demoStartTask = Task { [weak self] in
+                guard let self else { return }
+                do {
+                    let seeded = try await DemoFixture.seed(into: self.mailStore, secretStore: self.secretStore)
+                    guard !Task.isCancelled else { return }
+                    self.accounts = seeded.accounts
+                    self.mailboxes = seeded.mailboxes
+                    self.folderMessages = seeded.inboxMessages
+                    self.selectedMessageId = seeded.selectedMessageId
+                    self.startObservationTasks(includePolling: false)
+                } catch is CancellationError {
+                    return
+                } catch {
+                    self.startupError = "Failed to seed demo data: \(error.localizedDescription)"
+                }
+            }
+            observationTasks = [demoStartTask]
+            return
+        }
+        #endif
+
+        startObservationTasks(includePolling: true)
+    }
+
+    private func startObservationTasks(includePolling: Bool) {
         let accountsTask = Task { [weak self] in
             guard let self else { return }
             do {
@@ -344,13 +462,17 @@ final class AppModel {
             await self.reloadDrafts()
         }
 
-        let pollingTask = Task { [weak self] in
-            guard let self else { return }
-            await self.syncEngine.startPolling(interval: SyncEngine.defaultPollingInterval)
-            await self.syncEngine.refreshAll()
+        var tasks: [Task<Void, Never>] = [accountsTask, mailboxesTask, statusTask, triageFailureTask, draftsTask]
+        if includePolling {
+            let pollingTask = Task { [weak self] in
+                guard let self else { return }
+                await self.syncEngine.startPolling(interval: SyncEngine.defaultPollingInterval)
+                await self.syncEngine.refreshAll()
+            }
+            tasks.append(pollingTask)
         }
 
-        observationTasks = [accountsTask, mailboxesTask, statusTask, triageFailureTask, draftsTask, pollingTask]
+        observationTasks = tasks
         restartMessageObservation()
     }
 
@@ -377,6 +499,9 @@ final class AppModel {
     // MARK: - Sync & Accounts
 
     func refreshAll() {
+        #if DEBUG
+        if isDemoMode { return }
+        #endif
         let engine = syncEngine
         Task {
             await engine.refreshAll()
@@ -384,6 +509,9 @@ final class AppModel {
     }
 
     func refreshAccount(_ account: Account) {
+        #if DEBUG
+        if isDemoMode { return }
+        #endif
         let engine = syncEngine
         let accountId = account.id
         Task {
@@ -407,6 +535,11 @@ final class AppModel {
         password: String,
         onProgress: (@Sendable (String) -> Void)? = nil
     ) async throws {
+        #if DEBUG
+        if isDemoMode {
+            throw DemoFixtureError.networkDisabled
+        }
+        #endif
         try await accountService.testConnection(account: account, password: password, onProgress: onProgress)
     }
 
@@ -636,6 +769,19 @@ final class AppModel {
         guard archiveMailbox.id != message.mailboxId else { return }
 
         advanceSelectionAfterRemoving(messageId: messageId)
+        #if DEBUG
+        if isDemoMode, let archiveId = archiveMailbox.id {
+            let store = mailStore
+            Task { [weak self] in
+                do {
+                    try await store.moveMessage(id: messageId, toMailboxId: archiveId)
+                } catch {
+                    self?.triageBannerMessage = error.localizedDescription
+                }
+            }
+            return
+        }
+        #endif
         let service = triageService
         Task { [weak self] in
             do {
@@ -649,6 +795,24 @@ final class AppModel {
     func trashSelectedMessage() {
         guard let message = selectedMessage, let messageId = message.id else { return }
         advanceSelectionAfterRemoving(messageId: messageId)
+        #if DEBUG
+        if isDemoMode {
+            let store = mailStore
+            let trashId = mailboxes(for: message.accountId).first(where: { $0.role == .trash })?.id
+            Task { [weak self] in
+                do {
+                    if let trashId, message.mailboxId != trashId {
+                        try await store.moveMessage(id: messageId, toMailboxId: trashId)
+                    } else {
+                        try await store.deleteMessage(id: messageId)
+                    }
+                } catch {
+                    self?.triageBannerMessage = error.localizedDescription
+                }
+            }
+            return
+        }
+        #endif
         let service = triageService
         Task { [weak self] in
             do {
@@ -679,6 +843,19 @@ final class AppModel {
         if let idx = searchResults.firstIndex(where: { $0.id == messageId }) {
             searchResults[idx].isRead = targetIsRead
         }
+        #if DEBUG
+        if isDemoMode {
+            let store = mailStore
+            Task { [weak self] in
+                do {
+                    try await store.updateMessageFlags(id: messageId, isRead: targetIsRead, isStarred: nil)
+                } catch {
+                    self?.triageBannerMessage = error.localizedDescription
+                }
+            }
+            return
+        }
+        #endif
         let service = triageService
         Task { [weak self] in
             do {
@@ -698,6 +875,9 @@ final class AppModel {
     }
 
     private func scheduleAutoMarkRead(for message: Message) {
+        #if DEBUG
+        if isDemoMode { return }
+        #endif
         guard let messageId = message.id,
               !message.isRead,
               manuallyToggledReadMessageId != messageId else {
@@ -735,6 +915,19 @@ final class AppModel {
         if let idx = searchResults.firstIndex(where: { $0.id == messageId }) {
             searchResults[idx].isStarred = targetIsStarred
         }
+        #if DEBUG
+        if isDemoMode {
+            let store = mailStore
+            Task { [weak self] in
+                do {
+                    try await store.updateMessageFlags(id: messageId, isRead: nil, isStarred: targetIsStarred)
+                } catch {
+                    self?.triageBannerMessage = error.localizedDescription
+                }
+            }
+            return
+        }
+        #endif
         let service = triageService
         Task { [weak self] in
             do {
@@ -779,6 +972,19 @@ final class AppModel {
             }
         }
 
+        #if DEBUG
+        if isDemoMode, let destId = destinationMailbox.id {
+            let store = mailStore
+            Task { [weak self] in
+                do {
+                    try await store.moveMessage(id: messageId, toMailboxId: destId)
+                } catch {
+                    self?.triageBannerMessage = error.localizedDescription
+                }
+            }
+            return
+        }
+        #endif
         let service = triageService
         Task { [weak self] in
             do {
@@ -875,6 +1081,12 @@ final class AppModel {
     }
 
     func sendActiveDraft(_ draft: Draft) async {
+        #if DEBUG
+        if isDemoMode {
+            composeError = DemoFixtureError.networkDisabled.localizedDescription
+            return
+        }
+        #endif
         guard !isSendingDraft else { return }
         isSendingDraft = true
         composeError = nil

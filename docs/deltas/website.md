@@ -119,7 +119,7 @@ Rejected: Client-side JS framework (React, Vue, or similar), because the site is
 
 ## Steps
 
-- [ ] 1. Add debug-only demo fixture mode to Wisp for screenshot capture (MR)
+- [x] 1. Add debug-only demo fixture mode to Wisp for screenshot capture (MR)
   - Done when: Launching a debug build with `--demo` opens the 3-pane UI with seeded fake mail, disables sync (zero network calls), and does not touch the user's real SQLite database or Keychain.
   - Checks: `swift build --only-use-versions-from-resolved-file && swift build -c release --only-use-versions-from-resolved-file && swift test --only-use-versions-from-resolved-file`
 
