@@ -11,34 +11,73 @@ const isDocs =
       <BrandMark width={56} height={28} showWordmark={true} />
     </a>
 
-    <nav aria-label="Main" class="navlinks">
-      <a href="/#features">Features</a>
-      <a href="/#shortcuts">Shortcuts</a>
-      <a href="/docs/" aria-current={isDocs ? "page" : undefined}>Docs</a>
-      <a href="https://github.com/relevatist/wisp">GitHub</a>
-    </nav>
+    <div class="header-actions">
+      <nav aria-label="Main" class="navlinks">
+        <a href="/#features">Features</a>
+        <a href="/#shortcuts">Shortcuts</a>
+        <a href="/docs/" aria-current={isDocs ? "page" : undefined}>Docs</a>
+        <a href="https://github.com/relevatist/wisp">GitHub</a>
+      </nav>
 
-    <button
-      type="button"
-      class="menubtn"
-      id="mobile-menu-toggle"
-      aria-label="Open menu"
-      aria-expanded="false"
-      aria-controls="mobile-menu"
-    >
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
+      <button
+        type="button"
+        class="themebtn"
+        id="theme-toggle"
+        aria-label="Toggle color theme"
       >
-        <path d="M4 7h16M4 12h16M4 17h16"></path>
-      </svg>
-    </button>
+        <svg
+          class="theme-icon theme-icon-sun"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg
+          class="theme-icon theme-icon-moon"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        class="menubtn"
+        id="mobile-menu-toggle"
+        aria-label="Open menu"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+      >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        >
+          <path d="M4 7h16M4 12h16M4 17h16"></path>
+        </svg>
+      </button>
+    </div>
   </div>
 
   <nav
@@ -69,6 +108,37 @@ const isDocs =
 
 <script is:inline>
   (() => {
+    const themeBtn = document.getElementById("theme-toggle");
+    if (themeBtn) {
+      const darkMedia = window.matchMedia("(prefers-color-scheme: dark)");
+      const getEffectiveTheme = () => {
+        const attr = document.documentElement.dataset.theme;
+        if (attr === "light" || attr === "dark") return attr;
+        return darkMedia.matches ? "dark" : "light";
+      };
+      const syncThemeBtn = () => {
+        const label =
+          getEffectiveTheme() === "dark"
+            ? "Switch to light mode"
+            : "Switch to dark mode";
+        themeBtn.setAttribute("aria-label", label);
+        themeBtn.setAttribute("title", label);
+      };
+
+      syncThemeBtn();
+
+      themeBtn.addEventListener("click", () => {
+        const next = getEffectiveTheme() === "dark" ? "light" : "dark";
+        document.documentElement.dataset.theme = next;
+        try {
+          localStorage.setItem("wisp-theme", next);
+        } catch {}
+        syncThemeBtn();
+      });
+
+      darkMedia.addEventListener("change", syncThemeBtn);
+    }
+
     const header = document.getElementById("site-header");
     const menuBtn = document.getElementById("mobile-menu-toggle");
     const menu = document.getElementById("mobile-menu");

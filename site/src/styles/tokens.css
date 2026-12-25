@@ -17,8 +17,28 @@
     -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121419;
+  --surface: #1d2129;
+  --text: #f5f4f0;
+  --text-secondary: #b9bec9;
+  --text-tertiary: #959caa;
+  --line: #2c313b;
+  --accent: #a3aef7;
+  --accent-text: #a3aef7;
+  --selection: #252a44;
+  --button-bg: #f5f4f0;
+  --button-text: #1d2129;
+  --window-shadow: rgba(0, 0, 0, 0.35);
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #121419;
     --surface: #1d2129;
     --text: #f5f4f0;

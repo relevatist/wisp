@@ -584,9 +584,14 @@
   color: var(--shiki-light);
 }
 
+:root[data-theme="dark"] .doc-prose .astro-code,
+:root[data-theme="dark"] .doc-prose .astro-code span {
+  color: var(--shiki-dark);
+}
+
 @media (prefers-color-scheme: dark) {
-  .doc-prose .astro-code,
-  .doc-prose .astro-code span {
+  :root:not([data-theme="light"]) .doc-prose .astro-code,
+  :root:not([data-theme="light"]) .doc-prose .astro-code span {
     color: var(--shiki-dark);
   }
 }
