@@ -1,6 +1,14 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/public/logo/wisp-mark-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="site/public/logo/wisp-mark-light.svg">
+  <img alt="Wisp" src="site/public/logo/wisp-mark-light.svg" width="96" height="48">
+</picture>
+
 # Wisp
 
 Wisp is a calm, keyboard-first IMAP/SMTP e-mail client for macOS.
+
+Website: [wisp.email](https://wisp.email)
 
 - **Calm:** no Dock badges, no notification popups or sounds, no unread counters. Errors show quietly in the status bar.
 - **Private by default:** remote images, styles, fonts, and trackers are blocked. JavaScript is always off.
@@ -116,7 +124,7 @@ swift test --only-use-versions-from-resolved-file
 | `scripts/Wisp.entitlements` | macOS App Sandbox entitlements for `Wisp.app` |
 | `scripts/audit-deps.sh` | Dependency pin, owner, and manifest audit |
 
-Documentation:
+Documentation (also published at [wisp.email/docs](https://wisp.email/docs/)):
 
 - [Getting started](docs/tutorials/getting-started.md)
 - [Keyboard shortcuts](docs/reference/keyboard-shortcuts.md)

@@ -7,6 +7,7 @@
   --text-tertiary: #5f6572;
   --line: #e2e0d8;
   --accent: #6c7ce0;
+  /* >= 4.5:1 on light; do not use --accent for small text on light backgrounds. */
   --accent-text: #4a58c0;
   --selection: #e8eafb;
   --button-bg: #1d2129;
