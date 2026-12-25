@@ -20,6 +20,7 @@ Repository rules and workflows for Wisp.
 - `Sources/WispCore/`: Core library (mail protocols, storage, sync, keymap, models). Keep all IMAP/SMTP I/O, MIME parsing, and SQLite writes off `@MainActor`.
 - `Sources/Wisp/`: SwiftUI macOS application target with targeted AppKit bridges where needed.
 - `Tests/WispTests/`: Unit and protocol tests targeting `WispCore`.
+- `site/`: Astro static site for `wisp.email`, deployed to Cloudflare Workers with Static Assets from `main` via `.github/workflows/deploy-site.yml`. Reads `docs/{tutorials,how-to,reference,explanation}/*.md` directly (excluding `docs/deltas/`). Use `swift run Wisp --demo` (debug-only, in-memory fixture) when updating `site/public/images/hero-{light,dark}.webp`.
 - Store account passwords in macOS Keychain (`Security.framework`), never in SQLite or config files.
 
 ## Core Principles
@@ -46,7 +47,11 @@ Repository rules and workflows for Wisp.
   - `docs/reference/`: precise technical descriptions (commands, config, storage).
   - `docs/explanation/`: background, design decisions, and rationale.
 - Keep each page to one Diataxis type. Link between types; do not mix them.
+- Every file under `docs/{tutorials,how-to,reference,explanation}/*.md` is published on `wisp.email/docs/` and must have YAML frontmatter with `title` and `description` (and optional `order`).
+- Do not include a leading `# H1` in the markdown body; the Docs layout renders `title` as the page `<h1>`.
+- Use relative `.md` links between docs pages (they work on GitHub and the site build rewrites them to `/docs/<section>/<slug>/`).
 - Link new `docs/` pages from the README.
+- Run `cd site && npm run lint && npm run build` after editing `docs/` or `site/`.
 
 ## Git and Prose Conventions
 
