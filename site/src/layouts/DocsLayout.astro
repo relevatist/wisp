@@ -1,0 +1,176 @@
+---
+import type { MarkdownHeading } from "astro";
+import DocsIcon from "../components/DocsIcon.astro";
+import DocsSearch from "../components/DocsSearch.astro";
+import { type GroupedDocs, getDocUrl } from "../lib/docs";
+import BaseLayout from "./BaseLayout.astro";
+import "../styles/docs.css";
+
+interface Props {
+  title: string;
+  description?: string;
+  groups: readonly GroupedDocs[];
+  currentId?: string;
+  headings?: readonly MarkdownHeading[];
+}
+
+const { title, description, groups, currentId, headings = [] } = Astro.props;
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const hasToc = tocHeadings.length > 0;
+---
+
+<BaseLayout title={title} description={description}>
+  <div class="docs-search-bar">
+    <div class="wrap docs-search-bar-inner">
+      <DocsSearch id="docs-search" />
+    </div>
+  </div>
+
+  <div class="docs-page">
+    <div class="wrap docs">
+      <nav aria-label="Docs" class="docs-side">
+        {
+          groups.map(({ section, entries }) => (
+            <div class="docs-nav-group">
+              <p class="docs-nav-heading">{section.title}</p>
+              <ul class="docs-nav-list">
+                {entries.map((entry) => {
+                  const isActive = currentId === entry.id;
+                  return (
+                    <li>
+                      <a
+                        href={getDocUrl(entry)}
+                        aria-current={isActive ? "page" : undefined}
+                        class:list={["docs-nav-link", isActive && "is-active"]}
+                      >
+                        {entry.data.title}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))
+        }
+      </nav>
+
+      <div class="docs-main">
+        <div class="docs-mnav" id="docs-mnav">
+          <button
+            type="button"
+            class="docs-menu-btn"
+            id="docs-menu-toggle"
+            aria-expanded="false"
+            aria-controls="docs-menu-panel"
+          >
+            <DocsIcon paths={["M4 7h16M4 12h16M4 17h16"]} size={20} />
+            Docs menu
+          </button>
+
+          <nav
+            id="docs-menu-panel"
+            class="docs-menu-panel"
+            aria-label="Docs menu"
+            hidden
+          >
+            {
+              groups.map(({ section, entries }) => (
+                <div class="docs-nav-group">
+                  <p class="docs-nav-heading">{section.title}</p>
+                  <ul class="docs-nav-list">
+                    {entries.map((entry) => {
+                      const isActive = currentId === entry.id;
+                      return (
+                        <li>
+                          <a
+                            href={getDocUrl(entry)}
+                            aria-current={isActive ? "page" : undefined}
+                            class:list={[
+                              "docs-nav-link",
+                              isActive && "is-active",
+                            ]}
+                          >
+                            {entry.data.title}
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))
+            }
+          </nav>
+        </div>
+
+        <slot />
+      </div>
+
+      {
+        hasToc ? (
+          <aside class="docs-toc" aria-label="On this page">
+            <p class="docs-nav-heading">On this page</p>
+            <ul class="docs-toc-list">
+              {tocHeadings.map((heading) => (
+                <li class:list={[heading.depth === 3 && "is-sub"]}>
+                  <a href={`#${heading.slug}`} class="docs-toc-link">
+                    {heading.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        ) : (
+          <div class="docs-toc-spacer" aria-hidden="true" />
+        )
+      }
+    </div>
+  </div>
+
+  <script is:inline>
+    (() => {
+      const wrap = document.getElementById("docs-mnav");
+      const btn = document.getElementById("docs-menu-toggle");
+      const panel = document.getElementById("docs-menu-panel");
+      if (!wrap || !btn || !panel) return;
+
+      const setOpen = (open) => {
+        panel.hidden = !open;
+        panel.classList.toggle("is-open", open);
+        btn.setAttribute("aria-expanded", String(open));
+      };
+
+      btn.addEventListener("click", () => {
+        setOpen(btn.getAttribute("aria-expanded") !== "true");
+      });
+
+      panel.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => setOpen(false));
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (
+          event.key === "Escape" &&
+          btn.getAttribute("aria-expanded") === "true"
+        ) {
+          setOpen(false);
+          btn.focus();
+        }
+      });
+
+      document.addEventListener("click", (event) => {
+        if (
+          btn.getAttribute("aria-expanded") === "true" &&
+          event.target instanceof Node &&
+          !wrap.contains(event.target)
+        ) {
+          setOpen(false);
+        }
+      });
+
+      const desktopMedia = window.matchMedia("(min-width: 721px)");
+      desktopMedia.addEventListener("change", (event) => {
+        if (event.matches) setOpen(false);
+      });
+    })();
+  </script>
+</BaseLayout>

@@ -1,0 +1,55 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f5f4f0;
+  --surface: #ffffff;
+  --text: #1d2129;
+  --text-secondary: #4b5563;
+  --text-tertiary: #5f6572;
+  --line: #e2e0d8;
+  --accent: #6c7ce0;
+  --accent-text: #4a58c0;
+  --selection: #e8eafb;
+  --button-bg: #1d2129;
+  --button-text: #f5f4f0;
+  --window-shadow: rgba(0, 0, 0, 0.1);
+  --font-brand: "Manrope", system-ui, sans-serif;
+  --font-system:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121419;
+  --surface: #1d2129;
+  --text: #f5f4f0;
+  --text-secondary: #b9bec9;
+  --text-tertiary: #959caa;
+  --line: #2c313b;
+  --accent: #a3aef7;
+  --accent-text: #a3aef7;
+  --selection: #252a44;
+  --button-bg: #f5f4f0;
+  --button-text: #1d2129;
+  --window-shadow: rgba(0, 0, 0, 0.35);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121419;
+    --surface: #1d2129;
+    --text: #f5f4f0;
+    --text-secondary: #b9bec9;
+    --text-tertiary: #959caa;
+    --line: #2c313b;
+    --accent: #a3aef7;
+    --accent-text: #a3aef7;
+    --selection: #252a44;
+    --button-bg: #f5f4f0;
+    --button-text: #1d2129;
+    --window-shadow: rgba(0, 0, 0, 0.35);
+  }
+}

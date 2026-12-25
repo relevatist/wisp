@@ -48,3 +48,31 @@ jobs:
           printf '%s\n' "${entitlements}" | grep -q 'com.apple.security.app-sandbox'
           printf '%s\n' "${entitlements}" | grep -q 'com.apple.security.network.client'
           printf '%s\n' "${entitlements}" | grep -q 'com.apple.security.files.user-selected.read-write'
+
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: site/.nvmrc
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint site
+        run: npm run lint
+
+      - name: Build site
+        run: npm run build

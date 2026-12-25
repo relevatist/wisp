@@ -27,7 +27,11 @@ struct WispApp: App {
     @ViewState private var keyboardMonitor: KeyboardMonitor
 
     init() {
+        #if DEBUG
+        let model = AppModel(demoMode: CommandLine.arguments.contains("--demo"))
+        #else
         let model = AppModel()
+        #endif
         _appModel = ViewState(initialValue: model)
         _keyboardMonitor = ViewState(initialValue: KeyboardMonitor(appModel: model))
     }

@@ -11,12 +11,16 @@ Repository rules and workflows for Wisp.
   - Build: `swift build`
   - Test: `swift test`
   - Package app bundle: `./scripts/package-app.sh` (pass `release` for a release build; outputs `build/Wisp.app` with App Sandbox entitlements from `scripts/Wisp.entitlements`, ad-hoc signed unless `WISP_SIGN_IDENTITY` is set)
+  - Site dev server: `cd site && npm run dev`
+  - Site lint: `cd site && npm run lint`
+  - Site build: `cd site && npm run build`
 
 ## Architecture and Code Layout
 
 - `Sources/WispCore/`: Core library (mail protocols, storage, sync, keymap, models). Keep all IMAP/SMTP I/O, MIME parsing, and SQLite writes off `@MainActor`.
 - `Sources/Wisp/`: SwiftUI macOS application target with targeted AppKit bridges where needed.
 - `Tests/WispTests/`: Unit and protocol tests targeting `WispCore`.
+- `site/`: Astro static site for `wisp.email`, deployed to Cloudflare Workers with Static Assets from `main` via `.github/workflows/deploy-site.yml`. Reads `docs/{tutorials,how-to,reference,explanation}/*.md` directly (excluding `docs/deltas/`). Use `swift run Wisp --demo` (debug-only, in-memory fixture) when updating `site/public/images/hero-{light,dark}.webp`.
 - Store account passwords in macOS Keychain (`Security.framework`), never in SQLite or config files.
 
 ## Core Principles
@@ -43,11 +47,16 @@ Repository rules and workflows for Wisp.
   - `docs/reference/`: precise technical descriptions (commands, config, storage).
   - `docs/explanation/`: background, design decisions, and rationale.
 - Keep each page to one Diataxis type. Link between types; do not mix them.
+- Every file under `docs/{tutorials,how-to,reference,explanation}/*.md` is published on `wisp.email/docs/` and must have YAML frontmatter with `title` and `description` (and optional `order`).
+- Do not include a leading `# H1` in the markdown body; the Docs layout renders `title` as the page `<h1>`.
+- Use relative `.md` links between docs pages (they work on GitHub and the site build rewrites them to `/docs/<section>/<slug>/`).
 - Link new `docs/` pages from the README.
+- Run `cd site && npm run lint && npm run build` after editing `docs/` or `site/`.
 
 ## Git and Prose Conventions
 
 - Develop v0.1 steps sequentially on `feat/mvp` (one commit per completed step) before merging to `main`.
+- For delta plans, each code step produces one commit on the current feature branch (rather than a separate pull/merge request per step), merged to `main` once ready.
 - Use scoped commit messages (for example, `scaffold: add SwiftPM package and app bundler`).
 - Keep documentation, comments, and commit messages concise and ASCII-only.
 - Do not use em dashes; use plain `-` dashes instead.

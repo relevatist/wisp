@@ -1,0 +1,47 @@
+---
+import BrandMark from "./BrandMark.astro";
+---
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <a href="/" aria-label="Wisp home" class="brand-link">
+        <BrandMark
+          width={48}
+          height={24}
+          showWordmark={true}
+          wordmarkClass="wordmark wordmark-footer"
+        />
+      </a>
+      <p class="footer-desc">
+        A calm, keyboard-first IMAP/SMTP mail client for macOS.
+      </p>
+      <p class="footer-copy">Copyright 2026 Relevatist Inc. - wisp.email</p>
+    </div>
+
+    <div class="footer-cols">
+      <div class="footer-col">
+        <h2>Product</h2>
+        <a href="/#features">Features</a>
+        <a href="/#shortcuts">Shortcuts</a>
+        <a href="/docs/tutorials/getting-started/">Getting started</a>
+        <a href="https://github.com/relevatist/wisp">GitHub</a>
+      </div>
+
+      <div class="footer-col">
+        <h2>Help</h2>
+        <a href="/docs/">Docs</a>
+        <a href="/docs/reference/keyboard-shortcuts/">Keyboard shortcuts</a>
+        <a href="/docs/reference/data-and-privacy/">Data and privacy</a>
+      </div>
+
+      <div class="footer-col">
+        <h2>Legal</h2>
+        <a href="https://github.com/relevatist/wisp/blob/main/LICENSE">
+          Apache 2.0 License
+        </a>
+        <a href="/docs/reference/data-and-privacy/">Privacy</a>
+      </div>
+    </div>
+  </div>
+</footer>
