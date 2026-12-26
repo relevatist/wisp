@@ -8,6 +8,7 @@ public enum WispLogCategory: String, Sendable {
     case triage
     case compose
     case storage
+    case autoconfig
     case ui
 }
 

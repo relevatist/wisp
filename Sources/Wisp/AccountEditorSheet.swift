@@ -9,18 +9,9 @@ struct AccountEditorSheet: View {
     private let accountId: UUID
 
     @ViewState private var displayName: String
-    @ViewState private var email: String
-    @ViewState private var username: String
     @ViewState private var password: String = ""
-    @ViewState private var imapHost: String
-    @ViewState private var imapPortText: String
-    @ViewState private var imapSecurity: ConnectionSecurity
-    @ViewState private var smtpHost: String
-    @ViewState private var smtpPortText: String
-    @ViewState private var smtpSecurity: ConnectionSecurity
-    @ViewState private var appendToSent: Bool
+    @ViewState private var onboarding: AccountOnboardingState
 
-    @ViewState private var usernameEditedManually: Bool
     @ViewState private var isTesting = false
     @ViewState private var isSaving = false
     @ViewState private var testProgressMessage: String?
@@ -28,37 +19,14 @@ struct AccountEditorSheet: View {
     @ViewState private var testSucceeded = false
     @ViewState private var inlineError: String?
     @ViewState private var testTask: Task<Void, Never>?
+    @ViewState private var discoveryTask: Task<Void, Never>?
 
     init(appModel: AppModel, existingAccount: Account? = nil) {
         self.appModel = appModel
         self.existingAccount = existingAccount
         self.accountId = existingAccount?.id ?? UUID()
-
-        if let account = existingAccount {
-            _displayName = ViewState(initialValue: account.displayName)
-            _email = ViewState(initialValue: account.email)
-            _username = ViewState(initialValue: account.username)
-            _imapHost = ViewState(initialValue: account.imapHost)
-            _imapPortText = ViewState(initialValue: String(account.imapPort))
-            _imapSecurity = ViewState(initialValue: account.imapSecurity)
-            _smtpHost = ViewState(initialValue: account.smtpHost)
-            _smtpPortText = ViewState(initialValue: String(account.smtpPort))
-            _smtpSecurity = ViewState(initialValue: account.smtpSecurity)
-            _appendToSent = ViewState(initialValue: account.appendToSent)
-            _usernameEditedManually = ViewState(initialValue: true)
-        } else {
-            _displayName = ViewState(initialValue: "")
-            _email = ViewState(initialValue: "")
-            _username = ViewState(initialValue: "")
-            _imapHost = ViewState(initialValue: "")
-            _imapPortText = ViewState(initialValue: "993")
-            _imapSecurity = ViewState(initialValue: .tls)
-            _smtpHost = ViewState(initialValue: "")
-            _smtpPortText = ViewState(initialValue: "465")
-            _smtpSecurity = ViewState(initialValue: .tls)
-            _appendToSent = ViewState(initialValue: true)
-            _usernameEditedManually = ViewState(initialValue: false)
-        }
+        _displayName = ViewState(initialValue: existingAccount?.displayName ?? "")
+        _onboarding = ViewState(initialValue: AccountOnboardingState(existingAccount: existingAccount))
     }
 
     var body: some View {
@@ -71,24 +39,10 @@ struct AccountEditorSheet: View {
             footer
         }
         .frame(width: 520)
-        .onChange(of: email) { _, newValue in
-            if !usernameEditedManually {
-                username = newValue
-            }
-        }
-        .onChange(of: imapSecurity) { oldValue, newValue in
-            if oldValue == .tls && newValue == .starttls && imapPortText == "993" {
-                imapPortText = "143"
-            } else if oldValue == .starttls && newValue == .tls && imapPortText == "143" {
-                imapPortText = "993"
-            }
-        }
-        .onChange(of: smtpSecurity) { oldValue, newValue in
-            if oldValue == .tls && newValue == .starttls && smtpPortText == "465" {
-                smtpPortText = "587"
-            } else if oldValue == .starttls && newValue == .tls && smtpPortText == "587" {
-                smtpPortText = "465"
-            }
+        .onDisappear {
+            testTask?.cancel()
+            testTask = nil
+            cancelDiscovery()
         }
     }
 
@@ -105,72 +59,132 @@ struct AccountEditorSheet: View {
     private var formBody: some View {
         Form {
             Section("Identity") {
-                TextField("Display Name", text: $displayName, prompt: Text("Personal"))
-                TextField("Email", text: $email, prompt: Text("you@example.com"))
-                TextField("Username", text: $username, prompt: Text("you@example.com"))
-                    .onChange(of: username) { _, newValue in
-                        if newValue != email {
-                            usernameEditedManually = true
+                if existingAccount == nil {
+                    Picker("Provider", selection: providerBinding) {
+                        Text("Auto-detect").tag(ProviderSelection.autoDetect)
+                        Divider()
+                        ForEach(MailProviderPreset.all) { preset in
+                            Text(preset.displayName).tag(ProviderSelection.preset(id: preset.id))
                         }
+                        Divider()
+                        Text("Custom").tag(ProviderSelection.custom)
                     }
+                }
+
+                TextField("Display Name", text: $displayName, prompt: Text("Personal"))
+                TextField("Email", text: emailBinding, prompt: Text("you@example.com"))
+
+                if existingAccount == nil {
+                    if let status = onboarding.discoveryStatusMessage {
+                        HStack(spacing: 6) {
+                            ProgressView()
+                                .controlSize(.mini)
+                            Text(status)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    } else if let caption = onboarding.discoverySourceCaption {
+                        Text(caption)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
+                TextField("Username", text: usernameBinding, prompt: Text("you@example.com"))
+
                 SecureField(
                     "Password",
                     text: $password,
-                    prompt: Text(existingAccount == nil ? "App password or account password" : "Leave blank to keep saved password")
+                    prompt: Text(
+                        existingAccount == nil
+                            ? (onboarding.activePreset?.passwordPlaceholder ?? "App password or account password")
+                            : "Leave blank to keep saved password"
+                    )
                 )
-            }
 
-            Section("IMAP (Incoming)") {
-                TextField("Host", text: $imapHost, prompt: Text("imap.example.com"))
-                HStack {
-                    TextField("Port", text: $imapPortText, prompt: Text("993"))
-                        .frame(width: 100)
-                    Spacer()
-                    Picker("Security", selection: $imapSecurity) {
-                        Text("IMAPS (993)").tag(ConnectionSecurity.tls)
-                        Text("STARTTLS (143)").tag(ConnectionSecurity.starttls)
+                if existingAccount == nil,
+                   let preset = onboarding.activePreset,
+                   let guidance = preset.passwordGuidance {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(guidance)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let helpURL = preset.helpURL {
+                            Link("Setup instructions", destination: helpURL)
+                                .font(.caption)
+                        }
                     }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .frame(width: 240)
-                }
-                if !imapPortText.trimmingCharacters(in: .whitespaces).isEmpty && parsedImapPort == nil {
-                    Text("IMAP port must be a number between 1 and 65535.")
-                        .font(.caption)
-                        .foregroundStyle(.red)
+                    .padding(.vertical, 2)
                 }
             }
 
-            Section("SMTP (Outgoing)") {
-                TextField("Host", text: $smtpHost, prompt: Text("smtp.example.com"))
-                HStack {
-                    TextField("Port", text: $smtpPortText, prompt: Text("465"))
-                        .frame(width: 100)
-                    Spacer()
-                    Picker("Security", selection: $smtpSecurity) {
-                        Text("SMTPS (465)").tag(ConnectionSecurity.tls)
-                        Text("STARTTLS (587)").tag(ConnectionSecurity.starttls)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .frame(width: 240)
+            Section {
+                DisclosureGroup("Server Settings", isExpanded: $onboarding.isServerSettingsExpanded) {
+                    serverSettingsFields
                 }
-                if !smtpPortText.trimmingCharacters(in: .whitespaces).isEmpty && parsedSmtpPort == nil {
-                    Text("SMTP port must be a number between 1 and 65535.")
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                }
-            }
-
-            Section("Sent Mail") {
-                Toggle("Append sent messages to IMAP Sent folder", isOn: $appendToSent)
-                Text("Disable this for providers like Gmail that automatically save copies of outgoing mail in Sent.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
-        .frame(maxHeight: 440)
+        .frame(maxHeight: 460)
+    }
+
+    @ViewBuilder
+    private var serverSettingsFields: some View {
+        Text("IMAP (Incoming)")
+            .font(.caption.weight(.medium))
+            .foregroundStyle(.secondary)
+        TextField("IMAP Host", text: imapHostBinding, prompt: Text("imap.example.com"))
+        HStack {
+            TextField("Port", text: imapPortBinding, prompt: Text("993"))
+                .frame(width: 120)
+            Spacer()
+            Picker("IMAP Security", selection: imapSecurityBinding) {
+                Text("IMAPS (993)").tag(ConnectionSecurity.tls)
+                Text("STARTTLS (143)").tag(ConnectionSecurity.starttls)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(width: 240)
+        }
+        if !onboarding.imapPortText.trimmingCharacters(in: .whitespaces).isEmpty && parsedImapPort == nil {
+            Text("IMAP port must be a number between 1 and 65535.")
+                .font(.caption)
+                .foregroundStyle(.red)
+        }
+
+        Divider()
+
+        Text("SMTP (Outgoing)")
+            .font(.caption.weight(.medium))
+            .foregroundStyle(.secondary)
+        TextField("SMTP Host", text: smtpHostBinding, prompt: Text("smtp.example.com"))
+        HStack {
+            TextField("Port", text: smtpPortBinding, prompt: Text("465"))
+                .frame(width: 120)
+            Spacer()
+            Picker("SMTP Security", selection: smtpSecurityBinding) {
+                Text("SMTPS (465)").tag(ConnectionSecurity.tls)
+                Text("STARTTLS (587)").tag(ConnectionSecurity.starttls)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(width: 240)
+        }
+        if !onboarding.smtpPortText.trimmingCharacters(in: .whitespaces).isEmpty && parsedSmtpPort == nil {
+            Text("SMTP port must be a number between 1 and 65535.")
+                .font(.caption)
+                .foregroundStyle(.red)
+        }
+
+        Divider()
+
+        Toggle("Append sent messages to IMAP Sent folder", isOn: appendToSentBinding)
+        Text("Disable this for providers like Gmail that automatically save copies of outgoing mail in Sent.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder
@@ -229,6 +243,7 @@ struct AccountEditorSheet: View {
             Button("Cancel") {
                 testTask?.cancel()
                 testTask = nil
+                cancelDiscovery()
                 dismiss()
             }
             .keyboardShortcut(.cancelAction)
@@ -243,8 +258,185 @@ struct AccountEditorSheet: View {
         .padding(.vertical, 12)
     }
 
+    // MARK: - Bindings
+
+    private var providerBinding: Binding<ProviderSelection> {
+        Binding(
+            get: { onboarding.providerSelection },
+            set: { newValue in
+                guard newValue != onboarding.providerSelection else { return }
+                cancelDiscovery()
+                onboarding.selectProvider(newValue)
+                if newValue == .autoDetect {
+                    handleEmailDiscovery(for: onboarding.email)
+                }
+            }
+        )
+    }
+
+    private var emailBinding: Binding<String> {
+        Binding(
+            get: { onboarding.email },
+            set: { newValue in
+                guard newValue != onboarding.email else { return }
+                cancelDiscovery()
+                let previousDomain = MailAutoconfigService.normalizeEmail(onboarding.email)?.domain
+                onboarding.updateEmail(newValue)
+                handleEmailDiscovery(for: newValue, previousDomain: previousDomain)
+            }
+        )
+    }
+
+    private var usernameBinding: Binding<String> {
+        Binding(
+            get: { onboarding.username },
+            set: { newValue in
+                guard newValue != onboarding.username else { return }
+                onboarding.userEditedUsername(newValue)
+            }
+        )
+    }
+
+    private var imapHostBinding: Binding<String> {
+        Binding(
+            get: { onboarding.imapHost },
+            set: { newValue in
+                guard newValue != onboarding.imapHost else { return }
+                cancelDiscovery()
+                onboarding.userEditedIMAPHost(newValue)
+            }
+        )
+    }
+
+    private var imapPortBinding: Binding<String> {
+        Binding(
+            get: { onboarding.imapPortText },
+            set: { newValue in
+                guard newValue != onboarding.imapPortText else { return }
+                cancelDiscovery()
+                onboarding.userEditedIMAPPortText(newValue)
+            }
+        )
+    }
+
+    private var imapSecurityBinding: Binding<ConnectionSecurity> {
+        Binding(
+            get: { onboarding.imapSecurity },
+            set: { newValue in
+                let oldValue = onboarding.imapSecurity
+                guard newValue != oldValue else { return }
+                cancelDiscovery()
+                onboarding.userChangedIMAPSecurity(from: oldValue, to: newValue)
+            }
+        )
+    }
+
+    private var smtpHostBinding: Binding<String> {
+        Binding(
+            get: { onboarding.smtpHost },
+            set: { newValue in
+                guard newValue != onboarding.smtpHost else { return }
+                cancelDiscovery()
+                onboarding.userEditedSMTPHost(newValue)
+            }
+        )
+    }
+
+    private var smtpPortBinding: Binding<String> {
+        Binding(
+            get: { onboarding.smtpPortText },
+            set: { newValue in
+                guard newValue != onboarding.smtpPortText else { return }
+                cancelDiscovery()
+                onboarding.userEditedSMTPPortText(newValue)
+            }
+        )
+    }
+
+    private var smtpSecurityBinding: Binding<ConnectionSecurity> {
+        Binding(
+            get: { onboarding.smtpSecurity },
+            set: { newValue in
+                let oldValue = onboarding.smtpSecurity
+                guard newValue != oldValue else { return }
+                cancelDiscovery()
+                onboarding.userChangedSMTPSecurity(from: oldValue, to: newValue)
+            }
+        )
+    }
+
+    private var appendToSentBinding: Binding<Bool> {
+        Binding(
+            get: { onboarding.appendToSent },
+            set: { newValue in
+                guard newValue != onboarding.appendToSent else { return }
+                cancelDiscovery()
+                onboarding.userEditedAppendToSent(newValue)
+            }
+        )
+    }
+
+    // MARK: - Auto-Detection
+
+    private func cancelDiscovery() {
+        discoveryTask?.cancel()
+        discoveryTask = nil
+        onboarding.isDiscovering = false
+        onboarding.discoveryStatusMessage = nil
+    }
+
+    private func handleEmailDiscovery(for rawEmail: String, previousDomain: String? = nil) {
+        guard onboarding.shouldStartDiscovery(for: rawEmail),
+              let parts = MailAutoconfigService.normalizeEmail(rawEmail) else {
+            return
+        }
+
+        if let preset = MailProviderPreset.match(domain: parts.domain) {
+            onboarding.applyDiscoveredConfig(preset.discoveredConfig(email: parts.email))
+            return
+        }
+
+        if previousDomain != parts.domain {
+            onboarding.activePreset = nil
+            onboarding.discoverySourceCaption = nil
+        }
+
+        let targetEmail = parts.email
+        let targetDomain = parts.domain
+        discoveryTask = Task { @MainActor in
+            do {
+                try await Task.sleep(for: .milliseconds(500))
+            } catch {
+                return
+            }
+
+            guard !Task.isCancelled,
+                  onboarding.shouldStartDiscovery(for: onboarding.email),
+                  MailAutoconfigService.normalizeEmail(onboarding.email)?.email == targetEmail else {
+                return
+            }
+
+            onboarding.markDiscoveryStarted(domain: targetDomain)
+            let discovered = await appModel.discoverMailConfig(email: targetEmail)
+
+            guard !Task.isCancelled,
+                  onboarding.shouldStartDiscovery(for: onboarding.email),
+                  MailAutoconfigService.normalizeEmail(onboarding.email)?.email == targetEmail else {
+                return
+            }
+
+            if let discovered {
+                onboarding.applyDiscoveredConfig(discovered)
+            } else {
+                onboarding.markDiscoveryMissed(domain: targetDomain)
+            }
+        }
+    }
+
+    // MARK: - Validation & Actions
+
     private var parsedImapPort: Int? {
-        guard let port = Int(imapPortText.trimmingCharacters(in: .whitespaces)),
+        guard let port = Int(onboarding.imapPortText.trimmingCharacters(in: .whitespaces)),
               (1...65535).contains(port) else {
             return nil
         }
@@ -252,7 +444,7 @@ struct AccountEditorSheet: View {
     }
 
     private var parsedSmtpPort: Int? {
-        guard let port = Int(smtpPortText.trimmingCharacters(in: .whitespaces)),
+        guard let port = Int(onboarding.smtpPortText.trimmingCharacters(in: .whitespaces)),
               (1...65535).contains(port) else {
             return nil
         }
@@ -261,10 +453,10 @@ struct AccountEditorSheet: View {
 
     private var hasRequiredFields: Bool {
         !displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !imapHost.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !smtpHost.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !onboarding.email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !onboarding.username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !onboarding.imapHost.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !onboarding.smtpHost.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && parsedImapPort != nil
             && parsedSmtpPort != nil
     }
@@ -288,15 +480,15 @@ struct AccountEditorSheet: View {
         return Account(
             id: accountId,
             displayName: displayName.trimmingCharacters(in: .whitespacesAndNewlines),
-            email: email.trimmingCharacters(in: .whitespacesAndNewlines),
-            imapHost: imapHost.trimmingCharacters(in: .whitespacesAndNewlines),
+            email: onboarding.email.trimmingCharacters(in: .whitespacesAndNewlines),
+            imapHost: onboarding.imapHost.trimmingCharacters(in: .whitespacesAndNewlines),
             imapPort: imapPort,
-            imapSecurity: imapSecurity,
-            smtpHost: smtpHost.trimmingCharacters(in: .whitespacesAndNewlines),
+            imapSecurity: onboarding.imapSecurity,
+            smtpHost: onboarding.smtpHost.trimmingCharacters(in: .whitespacesAndNewlines),
             smtpPort: smtpPort,
-            smtpSecurity: smtpSecurity,
-            username: username.trimmingCharacters(in: .whitespacesAndNewlines),
-            appendToSent: appendToSent
+            smtpSecurity: onboarding.smtpSecurity,
+            username: onboarding.username.trimmingCharacters(in: .whitespacesAndNewlines),
+            appendToSent: onboarding.appendToSent
         )
     }
 
@@ -343,6 +535,7 @@ struct AccountEditorSheet: View {
             if Task.isCancelled { return }
             testSucceeded = false
             testResultMessage = error.localizedDescription
+            onboarding.markConnectionTestFailed()
         }
     }
 
