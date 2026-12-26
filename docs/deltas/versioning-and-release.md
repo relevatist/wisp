@@ -139,7 +139,7 @@ Not relevant: release packaging runs infrequently in CI and adds no runtime hot 
   - Needs: 1
   - Done when: `CHANGELOG.md` exists in Keep a Changelog format with `[Unreleased]` and `[0.1.0]`, a release how-to page exists under `docs/how-to/` and is linked from `README.md`, and `AGENTS.md` documents changelog rules and the ad-hoc signing environment limit (user stories 1, 2).
   - Checks: `cd site && npm run lint && npm run build`
-- [ ] 3. Add tag-triggered GitHub Actions release workflow (MR)
+- [x] 3. Add tag-triggered GitHub Actions release workflow (MR)
   - Needs: 1, 2
   - Done when: Pushing a `v*` tag triggers a workflow on `xcode-27` (`fetch-depth: 0`) that validates tag, `VERSION`, and `CHANGELOG.md`, audits dependencies, runs tests, packages and verifies the sandboxed release bundle and `Info.plist` version, creates `Wisp-<version>-arm64.zip` and `SHA256SUMS.txt`, and creates a draft GitHub Release (marked pre-release if the tag contains `-`) (user stories 1, 2).
   - Checks: `ruby -ryaml -e 'YAML.load_file(".github/workflows/release.yml")'`
