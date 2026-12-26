@@ -175,29 +175,35 @@ public struct AccountOnboardingState: Sendable, Equatable {
         }
     }
 
+    private mutating func markServerSettingsEditedManually() {
+        serverSettingsEditedManually = true
+        isDiscovering = false
+        discoveryStatusMessage = nil
+    }
+
     public mutating func userEditedIMAPHost(_ newValue: String) {
         imapHost = newValue
-        serverSettingsEditedManually = true
+        markServerSettingsEditedManually()
     }
 
     public mutating func userEditedIMAPPortText(_ newValue: String) {
         imapPortText = newValue
-        serverSettingsEditedManually = true
+        markServerSettingsEditedManually()
     }
 
     public mutating func userEditedSMTPHost(_ newValue: String) {
         smtpHost = newValue
-        serverSettingsEditedManually = true
+        markServerSettingsEditedManually()
     }
 
     public mutating func userEditedSMTPPortText(_ newValue: String) {
         smtpPortText = newValue
-        serverSettingsEditedManually = true
+        markServerSettingsEditedManually()
     }
 
     public mutating func userEditedAppendToSent(_ newValue: Bool) {
         appendToSent = newValue
-        serverSettingsEditedManually = true
+        markServerSettingsEditedManually()
     }
 
     public mutating func userChangedIMAPSecurity(from oldValue: ConnectionSecurity, to newValue: ConnectionSecurity) {
@@ -207,7 +213,7 @@ public struct AccountOnboardingState: Sendable, Equatable {
         }
         pendingProgrammaticIMAPSecurity = nil
         imapSecurity = newValue
-        serverSettingsEditedManually = true
+        markServerSettingsEditedManually()
         if oldValue == .tls && newValue == .starttls && imapPortText == "993" {
             imapPortText = "143"
         } else if oldValue == .starttls && newValue == .tls && imapPortText == "143" {
@@ -222,7 +228,7 @@ public struct AccountOnboardingState: Sendable, Equatable {
         }
         pendingProgrammaticSMTPSecurity = nil
         smtpSecurity = newValue
-        serverSettingsEditedManually = true
+        markServerSettingsEditedManually()
         if oldValue == .tls && newValue == .starttls && smtpPortText == "465" {
             smtpPortText = "587"
         } else if oldValue == .starttls && newValue == .tls && smtpPortText == "587" {

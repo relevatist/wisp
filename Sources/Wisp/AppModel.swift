@@ -76,6 +76,7 @@ final class AppModel {
     let contentLoader: MessageContentLoader
     let triageService: TriageService
     let composeService: ComposeService
+    let autoconfigService = MailAutoconfigService()
 
     private(set) var accounts: [Account] = []
     private(set) var mailboxes: [Mailbox] = []
@@ -545,6 +546,14 @@ final class AppModel {
 
     func readPassword(forAccountId accountId: UUID) async throws -> String? {
         try await accountService.readPassword(forAccountId: accountId)
+    }
+
+    func discoverMailConfig(email: String) async -> DiscoveredMailConfig? {
+        #if DEBUG
+        if isDemoMode { return nil }
+        #endif
+        let service = autoconfigService
+        return await service.discover(email: email)
     }
 
     func mailboxes(for accountId: UUID) -> [Mailbox] {

@@ -362,7 +362,7 @@ public struct MailAutoconfigService: Sendable {
         return isValidRemoteHost(host)
     }
 
-    static func normalizeEmail(_ raw: String) -> (email: String, localPart: String, domain: String)? {
+    public static func normalizeEmail(_ raw: String) -> (email: String, localPart: String, domain: String)? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let pieces = trimmed.split(separator: "@", omittingEmptySubsequences: false)
         guard pieces.count == 2 else { return nil }

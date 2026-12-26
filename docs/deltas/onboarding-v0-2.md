@@ -210,7 +210,7 @@ Not relevant: single-user interactive form lookup with short budgets; the 500ms 
 - [x] 1. Core onboarding discovery, form-state helper, and offline TDD tests (MR)
   - Done when: `.autoconfig` log category, `MailProviderPreset`, Mozilla autoconfig XML parser, `dnssd` SRV/MX lookup and wire RDATA parser, `MailAutoconfigService`, and `AccountOnboardingState` are implemented in `WispCore` with offline unit tests proving stories 1-5, layer fallthrough, host/port/loopback validation, and cancellation.
   - Checks: `swift test --only-use-versions-from-resolved-file && swift build --only-use-versions-from-resolved-file`
-- [ ] 2. Add Account UX with presets, auto-detection, and inline app-password guidance (MR)
+- [x] 2. Add Account UX with presets, auto-detection, and inline app-password guidance (MR)
   - Needs: 1
   - Done when: New Account sheet wires `AccountOnboardingState` and `MailAutoconfigService` for provider menu selection, 500ms debounced auto-detect, manual-edit and port-preservation guards, inline app-password guidance with clickable help links, and collapsible `Server Settings` (stories 1-5).
   - Checks: `swift test --only-use-versions-from-resolved-file && swift build --only-use-versions-from-resolved-file && ./scripts/package-app.sh`
