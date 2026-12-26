@@ -112,6 +112,7 @@ public struct MailProviderPreset: Identifiable, Sendable, Equatable, Hashable {
         helpURL: URL(string: "https://help.yahoo.com/kb/SLN15241.html")
     )
 
+    // Hardcoded local Bridge exception: remote XML/SRV/MX discovery rejects loopback hosts.
     public static let protonMailBridge = MailProviderPreset(
         id: "proton-bridge",
         displayName: "Proton Mail Bridge",

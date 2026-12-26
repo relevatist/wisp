@@ -146,6 +146,7 @@ public struct MailAutoconfigService: Sendable {
 
     /// Returns nil on miss, network/parse error, validation rejection, or cancellation.
     /// Never throws blocking errors to the UI.
+    /// Intentionally skips Mozilla central ISPDB to avoid leaking the user's domain to a third party.
     public func discover(email: String) async -> DiscoveredMailConfig? {
         guard let parts = Self.normalizeEmail(email),
               parts.domain.contains("."),
@@ -349,6 +350,7 @@ public struct MailAutoconfigService: Sendable {
     }
 
     /// Validates a remotely discovered host, rejecting empty, malformed, loopback, and link-local hosts.
+    /// Remote XML/SRV/MX hostnames never allow loopback; only the hardcoded Proton Mail Bridge preset uses 127.0.0.1.
     public static func isValidRemoteHost(_ raw: String) -> Bool {
         validatedRemoteHost(raw) != nil
     }

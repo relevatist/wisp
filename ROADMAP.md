@@ -4,11 +4,15 @@ Planned milestones for Wisp after v0.1.0. Scope and ordering may change based on
 
 ## v0.2.0 - Effortless Setup
 
+Status: implemented, ready for the `v0.2.0` release.
+
 Make adding an IMAP/SMTP account fast and reliable without requiring OAuth2 app registration.
 
-- **Built-in provider presets**: Detect major providers (Gmail, iCloud, Fastmail, Yahoo, Proton Mail Bridge) from the email domain and auto-fill IMAP/SMTP hosts, ports, security modes, and `appendToSent`.
-- **Automatic server discovery**: For custom domains, look up domain-hosted Mozilla autoconfig XML (`https://autoconfig.<domain>/mail/config-v1.1.xml` and `https://<domain>/.well-known/autoconfig/mail/config-v1.1.xml`) and RFC 6186 DNS SRV records (`_imaps._tcp`, `_submissions._tcp`, `_submission._tcp`). Do not query third-party central databases so the user's domain stays private. Fall back cleanly to manual entry.
-- **Inline app-password guidance**: Show provider-specific setup instructions and a direct link to the provider's app-password page inside the Add Account sheet.
+- [x] **Built-in provider presets**: Detect major providers (Gmail, iCloud Mail, Fastmail, Yahoo Mail, Proton Mail Bridge) from the email domain or Provider menu and auto-fill IMAP/SMTP hosts, ports, security modes, and `appendToSent`.
+- [x] **Automatic server discovery**: For custom domains, look up domain-hosted Mozilla autoconfig XML (`https://autoconfig.<domain>/mail/config-v1.1.xml` and `https://<domain>/.well-known/autoconfig/mail/config-v1.1.xml`), RFC 6186 DNS SRV records (`_imaps._tcp`, `_submissions._tcp`, `_submission._tcp`), and DNS MX provider matches. Do not query third-party central databases so the user's domain stays private. Fall back cleanly to collapsible manual **Server Settings**.
+- [x] **Inline app-password guidance**: Show provider-specific setup instructions and a direct link to the provider's app-password (or Bridge password) page inside the Add Account sheet.
+
+Deferred from v0.2.0 (see **Later / Under Consideration** below): OAuth2 (XOAUTH2) and Microsoft Autodiscover.
 
 ## v0.3.0 - Calm Compose
 
@@ -35,6 +39,7 @@ Add expected macOS-native reading and inbox-triage ergonomics.
 ## Later / Under Consideration
 
 - OAuth2 (XOAUTH2) for Gmail and Microsoft 365.
+- Microsoft Autodiscover for Exchange and Microsoft 365 custom domains.
 - Bidirectional IMAP Drafts folder sync.
 - Trusted sender allowlist for remote content.
 - Optional Markdown compose (`multipart/alternative`).

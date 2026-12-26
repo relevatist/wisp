@@ -64,11 +64,14 @@ WISP_SIGN_IDENTITY="Wisp Local" ./scripts/package-app.sh
 ## First use
 
 1. Open Wisp and click **Add Account** (or open **Settings** with `Cmd+,`).
-2. Enter your identity, password, and the IMAP and SMTP server details.
+2. Leave **Provider** on **Auto-detect** and enter your display name and email address.
+   - **Built-in presets:** Gmail, iCloud Mail, Fastmail, Yahoo Mail, and Proton Mail Bridge fill their server settings and Sent folder option automatically. You can also choose a provider directly from the **Provider** menu.
+   - **Custom domains:** Wisp probes your domain for HTTPS autoconfig XML (`autoconfig.<domain>` and `/.well-known/autoconfig`), then RFC 6186 DNS SRV records (`_imaps._tcp`, `_submissions._tcp`, `_submission._tcp`), then DNS MX records matched against known providers. Wisp does not query third-party central databases, so your domain stays private.
+3. Enter your password. For presets that require an app password (or a Bridge password for Proton Mail Bridge), Wisp shows inline guidance and a **Setup instructions** link under the password field.
+4. If discovery misses, or if you pick **Custom**, **Server Settings** expands so you can enter or adjust IMAP/SMTP hosts, ports, security modes, and Sent folder append manually:
    - IMAP: IMAPS (port 993) or STARTTLS (port 143).
    - SMTP: SMTPS (port 465) or STARTTLS (port 587).
-3. Click **Test Connection**, then **Add Account**.
-4. For Gmail and other providers that save sent mail automatically, turn off **Append sent messages to IMAP Sent folder**.
+5. Click **Test Connection**, then **Add Account**. If the connection test fails, **Server Settings** expands automatically.
 
 Wisp syncs recent mail first, then backfills older mail in the background. It checks for new mail every 5 minutes. Press `Cmd+R` to refresh now.
 

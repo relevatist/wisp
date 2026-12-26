@@ -72,12 +72,22 @@ WISP_SIGN_IDENTITY="Wisp Local" ./scripts/package-app.sh
 ## Add your first account
 
 1. Open Wisp and click **Add Account** (or open **Settings** with `Cmd+,`).
-2. Enter your identity, password, and IMAP and SMTP server details:
+2. Leave **Provider** set to **Auto-detect** (default) and enter your display name and email address.
+   - For Gmail, iCloud Mail, Fastmail, Yahoo Mail, and Proton Mail Bridge, Wisp applies the built-in server settings and Sent folder option immediately.
+   - You can also select a provider directly from the **Provider** menu.
+   - For custom domains, Wisp waits briefly and checks your domain for HTTPS autoconfig XML, RFC 6186 DNS SRV records, and DNS MX provider matches. It does not query third-party central databases.
+3. Check the caption under your email address:
+   - If Wisp finds your settings, **Server Settings** stays collapsed. Expand it only if you want to review or override the server values.
+   - If Wisp cannot detect your settings, **Server Settings** expands automatically so you can enter them yourself.
+4. Enter your password:
+   - For Gmail, iCloud Mail, Fastmail, and Yahoo Mail, create an app password using the **Setup instructions** link shown under **Password**.
+   - For Proton Mail Bridge, enter the Bridge password shown in the Proton Mail Bridge app (also linked under **Password**).
+5. If you need manual setup (or selected **Custom** in the **Provider** menu), fill in **Server Settings**:
    - IMAP: IMAPS (port 993) or STARTTLS (port 143).
    - SMTP: SMTPS (port 465) or STARTTLS (port 587).
-3. Click **Test Connection** to verify both servers.
-4. Click **Add Account**.
-5. For Gmail and other providers that save sent mail automatically, turn off **Append sent messages to IMAP Sent folder**.
+   - Turn off **Append sent messages to IMAP Sent folder** if your provider saves outgoing mail in Sent automatically.
+6. Click **Test Connection** to verify both servers. If the test fails, **Server Settings** expands so you can adjust hosts, ports, or security modes.
+7. Click **Add Account**.
 
 ## Wait for initial sync
 

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Built-in provider presets (Gmail, iCloud Mail, Fastmail, Yahoo Mail, Proton Mail Bridge) with a **Provider** menu (`Auto-detect`, built-in presets, `Custom`) in the Add Account sheet.
+- Privacy-preserving automatic server discovery for custom domains using HTTPS autoconfig XML, RFC 6186 DNS SRV records, and DNS MX provider matching without querying third-party central databases.
+- Inline app-password and Bridge password guidance with official setup links under the Password field, tailored password placeholders, and collapsible **Server Settings** that expand automatically on discovery miss, `Custom` selection, connection-test failure, or when editing an existing account.
+- Sanitized `.autoconfig` logging for discovery source and failure categories without recording passwords or full email addresses.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added
