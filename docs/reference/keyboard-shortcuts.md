@@ -49,7 +49,7 @@ Press `?` in Wisp at any time to view the active shortcuts, or press `Cmd+K` to 
 
 Press `?` in Wisp and click **Open Config** to create and open `keybindings.json`.
 
-When running `build/Wisp.app` with macOS App Sandbox, the file lives at:
+When running `Wisp.app` with macOS App Sandbox, the file lives at:
 
 ```text
 ~/Library/Containers/com.relevatist.wisp/Data/Library/Application Support/Wisp/keybindings.json

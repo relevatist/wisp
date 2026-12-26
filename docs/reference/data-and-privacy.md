@@ -22,7 +22,7 @@ This page describes what Wisp blocks by default, where it stores local data, and
 
 ## Storage locations
 
-When running `build/Wisp.app`, macOS App Sandbox stores app data inside `~/Library/Containers/com.relevatist.wisp/Data/`.
+When running `Wisp.app`, macOS App Sandbox stores app data inside `~/Library/Containers/com.relevatist.wisp/Data/`.
 
 | Data | Location |
 | --- | --- |
