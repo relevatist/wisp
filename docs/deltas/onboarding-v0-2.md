@@ -207,7 +207,7 @@ Not relevant: single-user interactive form lookup with short budgets; the 500ms 
 - Technical docs: no `AGENTS.md` or reference-doc architecture changes required beyond moving key decisions to code comments or the final MR description in Step 4.
 
 ## Steps
-- [ ] 1. Core onboarding discovery, form-state helper, and offline TDD tests (MR)
+- [x] 1. Core onboarding discovery, form-state helper, and offline TDD tests (MR)
   - Done when: `.autoconfig` log category, `MailProviderPreset`, Mozilla autoconfig XML parser, `dnssd` SRV/MX lookup and wire RDATA parser, `MailAutoconfigService`, and `AccountOnboardingState` are implemented in `WispCore` with offline unit tests proving stories 1-5, layer fallthrough, host/port/loopback validation, and cancellation.
   - Checks: `swift test --only-use-versions-from-resolved-file && swift build --only-use-versions-from-resolved-file`
 - [ ] 2. Add Account UX with presets, auto-detection, and inline app-password guidance (MR)
