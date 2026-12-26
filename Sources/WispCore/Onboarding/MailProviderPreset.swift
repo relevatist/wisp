@@ -12,6 +12,7 @@ public struct MailProviderPreset: Identifiable, Sendable, Equatable, Hashable {
     public let smtpPort: Int
     public let smtpSecurity: ConnectionSecurity
     public let appendToSent: Bool
+    public let passwordPlaceholder: String
     public let passwordGuidance: String?
     public let helpURL: URL?
 
@@ -27,6 +28,7 @@ public struct MailProviderPreset: Identifiable, Sendable, Equatable, Hashable {
         smtpPort: Int,
         smtpSecurity: ConnectionSecurity,
         appendToSent: Bool,
+        passwordPlaceholder: String = "App password",
         passwordGuidance: String?,
         helpURL: URL?
     ) {
@@ -41,6 +43,7 @@ public struct MailProviderPreset: Identifiable, Sendable, Equatable, Hashable {
         self.smtpPort = smtpPort
         self.smtpSecurity = smtpSecurity
         self.appendToSent = appendToSent
+        self.passwordPlaceholder = passwordPlaceholder
         self.passwordGuidance = passwordGuidance
         self.helpURL = helpURL
     }
@@ -112,8 +115,8 @@ public struct MailProviderPreset: Identifiable, Sendable, Equatable, Hashable {
     public static let protonMailBridge = MailProviderPreset(
         id: "proton-bridge",
         displayName: "Proton Mail Bridge",
-        domains: [],
-        mxSuffixes: [],
+        domains: ["proton.me", "protonmail.com", "protonmail.ch", "pm.me"],
+        mxSuffixes: [".protonmail.ch"],
         imapHost: "127.0.0.1",
         imapPort: 1143,
         imapSecurity: .starttls,
@@ -121,6 +124,7 @@ public struct MailProviderPreset: Identifiable, Sendable, Equatable, Hashable {
         smtpPort: 1025,
         smtpSecurity: .starttls,
         appendToSent: false,
+        passwordPlaceholder: "Bridge password",
         passwordGuidance: "Use the Bridge password shown in the Proton Mail Bridge app.",
         helpURL: URL(string: "https://proton.me/support/proton-mail-bridge-clients-apple-mail")
     )

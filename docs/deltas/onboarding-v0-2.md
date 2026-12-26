@@ -123,7 +123,7 @@ Built-in provider presets:
 | iCloud Mail | `icloud.com`, `me.com`, `mac.com` | `.mail.icloud.com` | `imap.mail.me.com:993` (`.tls`) | `smtp.mail.me.com:587` (`.starttls`) | `true` | App-specific password + link |
 | Fastmail | `fastmail.com`, `fastmail.fm` | `.messagingengine.com` | `imap.fastmail.com:993` (`.tls`) | `smtp.fastmail.com:465` (`.tls`) | `false` | App password + link |
 | Yahoo Mail | `yahoo.com`, `ymail.com`, `rocketmail.com` | - | `imap.mail.yahoo.com:993` (`.tls`) | `smtp.mail.yahoo.com:465` (`.tls`) | `false` | App password + link |
-| Proton Mail Bridge | - (menu only) | - | `127.0.0.1:1143` (`.starttls`) | `127.0.0.1:1025` (`.starttls`) | `false` | Bridge password + link |
+| Proton Mail Bridge | `proton.me`, `protonmail.com`, `protonmail.ch`, `pm.me` | `.protonmail.ch` | `127.0.0.1:1143` (`.starttls`) | `127.0.0.1:1025` (`.starttls`) | `false` | Bridge password + link |
 
 ### Data model
 Not relevant: no persistent SQLite schema or `Account` model changes; transient discovery types are covered under Interfaces.
@@ -166,7 +166,7 @@ flowchart TD
 ### Security and privacy
 - HTTPS only for autoconfig XML; no HTTP downgrade; standard `URLSession` TLS certificate validation.
 - Reject `plain` socket types from XML or DNS; allow only `.tls` and `.starttls`.
-- Validate all remotely discovered hosts and ports: reject empty, whitespace, or malformed hostnames, `.` targets, ports outside `1...65535`, and loopback or link-local hosts (`127.0.0.0/8`, `localhost`, `::1`, `169.254.0.0/16`). Loopback (`127.0.0.1`) is used only when the user explicitly selects the menu-only `Proton Mail Bridge` preset.
+- Validate all remotely discovered hosts and ports: reject empty, whitespace, or malformed hostnames, `.` targets, ports outside `1...65535`, and loopback or link-local hosts (`127.0.0.0/8`, `localhost`, `::1`, `169.254.0.0/16`). Loopback (`127.0.0.1`) is used only via the hardcoded `Proton Mail Bridge` preset (selected from the menu, or matched by Proton domains or `.protonmail.ch` MX records); untrusted remote XML and SRV loopback targets remain rejected.
 - Zero third-party leaks: network and DNS queries contact only the user's own email domain.
 - Runs under the existing App Sandbox entitlement `com.apple.security.network.client`.
 

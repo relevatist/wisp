@@ -107,6 +107,53 @@ struct MailAutoconfigServiceTests {
         #expect(await dns.queriedMXDomains.isEmpty)
     }
 
+    @Test("Proton Mail Bridge preset returns loopback config for Proton domains and MX")
+    func protonPresetBypassesRemoteHostCheckWhileRemoteRemainsRejected() async {
+        let http = StubHTTPFetcher()
+        let dns = StubDNSQuerier()
+        let service = MailAutoconfigService(httpFetcher: http, dnsQuerier: dns)
+
+        for domain in ["proton.me", "protonmail.com", "protonmail.ch", "pm.me"] {
+            let config = await service.discover(email: "alice@\(domain)")
+            #expect(config?.source == .preset(providerName: "Proton Mail Bridge"))
+            #expect(config?.imapHost == "127.0.0.1")
+            #expect(config?.imapPort == 1143)
+            #expect(config?.imapSecurity == .starttls)
+            #expect(config?.smtpHost == "127.0.0.1")
+            #expect(config?.smtpPort == 1025)
+            #expect(config?.smtpSecurity == .starttls)
+            #expect(config?.username == "alice@\(domain)")
+            #expect(config?.preset?.id == "proton-bridge")
+        }
+        #expect(await http.requestedURLs.isEmpty)
+        #expect(await dns.queriedSRVNames.isEmpty)
+        #expect(await dns.queriedMXDomains.isEmpty)
+
+        for mxHost in ["mail.protonmail.ch", "mailsec.protonmail.ch."] {
+            let mxDNS = StubDNSQuerier(mx: [
+                "example.org": .success([MXRecord(preference: 10, exchange: mxHost)]),
+            ])
+            let mxService = MailAutoconfigService(httpFetcher: http, dnsQuerier: mxDNS)
+            let mxConfig = await mxService.discover(email: "alice@example.org")
+            #expect(mxConfig?.source == .dnsMXPreset(providerName: "Proton Mail Bridge", domain: "example.org"))
+            #expect(mxConfig?.imapHost == "127.0.0.1")
+            #expect(mxConfig?.imapPort == 1143)
+            #expect(mxConfig?.smtpHost == "127.0.0.1")
+            #expect(mxConfig?.smtpPort == 1025)
+            #expect(mxConfig?.preset?.id == "proton-bridge")
+        }
+
+        let loopbackHTTP = StubHTTPFetcher(responses: [
+            "https://autoconfig.untrusted.org/mail/config-v1.1.xml": .success(xmlConfig(imapHost: "127.0.0.1", smtpHost: "127.0.0.1")),
+        ])
+        let loopbackDNS = StubDNSQuerier(srv: [
+            "_imaps._tcp.untrusted.org": .success([SRVRecord(priority: 0, weight: 1, port: 1143, target: "127.0.0.1")]),
+            "_submissions._tcp.untrusted.org": .success([SRVRecord(priority: 0, weight: 1, port: 1025, target: "127.0.0.1")]),
+        ])
+        let loopbackService = MailAutoconfigService(httpFetcher: loopbackHTTP, dnsQuerier: loopbackDNS)
+        #expect(await loopbackService.discover(email: "alice@untrusted.org") == nil)
+    }
+
     @Test("Layer 2 tries autoconfig subdomain before well-known URL")
     func xmlAutoconfigPrecedence() async {
         let http = StubHTTPFetcher(responses: [

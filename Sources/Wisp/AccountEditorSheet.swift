@@ -96,7 +96,11 @@ struct AccountEditorSheet: View {
                 SecureField(
                     "Password",
                     text: $password,
-                    prompt: Text(existingAccount == nil ? "App password or account password" : "Leave blank to keep saved password")
+                    prompt: Text(
+                        existingAccount == nil
+                            ? (onboarding.activePreset?.passwordPlaceholder ?? "App password or account password")
+                            : "Leave blank to keep saved password"
+                    )
                 )
 
                 if existingAccount == nil,
