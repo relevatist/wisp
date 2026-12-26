@@ -130,6 +130,7 @@ Documentation (also published at [wisp.email/docs](https://wisp.email/docs/)):
 - [Keyboard shortcuts](docs/reference/keyboard-shortcuts.md)
 - [Data, privacy, and troubleshooting](docs/reference/data-and-privacy.md)
 - [How to update dependencies safely](docs/how-to/update-dependencies.md)
+- [How to cut a release](docs/how-to/cut-a-release.md)
 - [AGENTS.md](AGENTS.md)
 
 ## License

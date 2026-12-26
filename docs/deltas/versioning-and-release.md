@@ -135,7 +135,7 @@ Not relevant: release packaging runs infrequently in CI and adds no runtime hot 
 - [x] 1. Add `VERSION` file, dynamic version and build-number packaging, and release zip and checksum outputs (MR)
   - Done when: `VERSION` (`0.1.0`) drives `CFBundleShortVersionString`, `CFBundleVersion` derives from `git rev-list --count HEAD` (with `WISP_BUILD_NUMBER` override and fallback `1`), and release packaging produces a verified sandboxed `Wisp.app`, `Wisp-<version>-arm64.zip`, and valid `SHA256SUMS.txt` with bare filename (user stories 1, 3, 5).
   - Checks: `./scripts/package-app.sh release`, `codesign --verify --deep --strict build/Wisp.app`, `(cd build && shasum -a 256 -c SHA256SUMS.txt)`, `swift test --only-use-versions-from-resolved-file`
-- [ ] 2. Add `CHANGELOG.md`, maintainer release how-to documentation, and `AGENTS.md` release and changelog guidance (MR)
+- [x] 2. Add `CHANGELOG.md`, maintainer release how-to documentation, and `AGENTS.md` release and changelog guidance (MR)
   - Needs: 1
   - Done when: `CHANGELOG.md` exists in Keep a Changelog format with `[Unreleased]` and `[0.1.0]`, a release how-to page exists under `docs/how-to/` and is linked from `README.md`, and `AGENTS.md` documents changelog rules and the ad-hoc signing environment limit (user stories 1, 2).
   - Checks: `cd site && npm run lint && npm run build`

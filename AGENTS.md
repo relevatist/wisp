@@ -14,6 +14,7 @@ Repository rules and workflows for Wisp.
   - Site dev server: `cd site && npm run dev`
   - Site lint: `cd site && npm run lint`
   - Site build: `cd site && npm run build`
+- Code signing limit: No Apple Developer Program account is available yet. CI and local packaging use ad-hoc signing (`-`) by default; keep `WISP_SIGN_IDENTITY` overridable for future Developer ID signing.
 
 ## Architecture and Code Layout
 
@@ -58,5 +59,6 @@ Repository rules and workflows for Wisp.
 - Develop v0.1 steps sequentially on `feat/mvp` (one commit per completed step) before merging to `main`.
 - For delta plans, do not create separate merge or pull requests for each step; create distinct commits on a branch the user agrees on, then merge to `main` once ready.
 - Use scoped commit messages (for example, `scaffold: add SwiftPM package and app bundler`).
+- Keep `CHANGELOG.md` in Keep a Changelog format: add user-visible changes under `## [Unreleased]`, and update both `VERSION` (SemVer, no leading `v`) and `CHANGELOG.md` before tagging `v<version>`.
 - Keep documentation, comments, and commit messages concise and ASCII-only.
 - Do not use em dashes; use plain `-` dashes instead.
