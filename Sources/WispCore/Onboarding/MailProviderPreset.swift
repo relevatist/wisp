@@ -126,7 +126,7 @@ public struct MailProviderPreset: Identifiable, Sendable, Equatable, Hashable {
         appendToSent: false,
         passwordPlaceholder: "Bridge password",
         passwordGuidance: "Use the Bridge password shown in the Proton Mail Bridge app.",
-        helpURL: URL(string: "https://proton.me/support/proton-mail-bridge-clients-apple-mail")
+        helpURL: URL(string: "https://proton.me/support/imap-smtp-and-pop3-setup")
     )
 
     public static let all: [MailProviderPreset] = [
