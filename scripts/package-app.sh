@@ -20,10 +20,34 @@ esac
 
 APP_NAME="Wisp"
 BUNDLE_ID="com.relevatist.wisp"
-APP_VERSION="0.1.0"
-BUILD_NUMBER="1"
+VERSION_FILE="${ROOT_DIR}/VERSION"
 ENTITLEMENTS_PLIST="${SCRIPT_DIR}/Wisp.entitlements"
 SIGN_IDENTITY="${WISP_SIGN_IDENTITY:-"-"}"
+
+if [[ ! -f "${VERSION_FILE}" ]]; then
+    echo "error: VERSION file not found at ${VERSION_FILE}" >&2
+    exit 1
+fi
+
+APP_VERSION="$(< "${VERSION_FILE}")"
+APP_VERSION="${APP_VERSION#"${APP_VERSION%%[^[:blank:]]*}"}"
+APP_VERSION="${APP_VERSION%"${APP_VERSION##*[^[:blank:]]}"}"
+if [[ -z "${APP_VERSION}" ]]; then
+    echo "error: VERSION file at ${VERSION_FILE} is empty" >&2
+    exit 1
+fi
+
+SEMVER_RE='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+if [[ ! "${APP_VERSION}" =~ ${SEMVER_RE} ]]; then
+    echo "error: VERSION file at ${VERSION_FILE} is not valid SemVer: '${APP_VERSION}'" >&2
+    exit 1
+fi
+
+if [[ -n "${WISP_BUILD_NUMBER:-}" ]]; then
+    BUILD_NUMBER="${WISP_BUILD_NUMBER}"
+elif ! BUILD_NUMBER="$(git -C "${ROOT_DIR}" rev-list --count HEAD 2>/dev/null)" || [[ -z "${BUILD_NUMBER}" ]]; then
+    BUILD_NUMBER="1"
+fi
 
 if [[ ! -f "${ENTITLEMENTS_PLIST}" ]]; then
     echo "error: entitlements plist not found at ${ENTITLEMENTS_PLIST}" >&2
@@ -90,4 +114,22 @@ codesign --force --deep \
     "${APP_BUNDLE}"
 codesign --verify --deep --strict "${APP_BUNDLE}"
 
-echo "Packaged and signed ${APP_BUNDLE} (${CONFIGURATION})"
+echo "Packaged and signed ${APP_BUNDLE} (${CONFIGURATION}) - version ${APP_VERSION} (${BUILD_NUMBER})"
+
+if [[ "${CONFIGURATION}" == "release" ]]; then
+    ARCH="$(uname -m)"
+    if [[ "${ARCH}" != "arm64" ]]; then
+        echo "error: release archive expects arm64 architecture, got ${ARCH}" >&2
+        exit 1
+    fi
+
+    ZIP_NAME="${APP_NAME}-${APP_VERSION}-arm64.zip"
+    ZIP_PATH="${ROOT_DIR}/build/${ZIP_NAME}"
+    CHECKSUMS_PATH="${ROOT_DIR}/build/SHA256SUMS.txt"
+
+    rm -f "${ZIP_PATH}" "${CHECKSUMS_PATH}"
+    ditto -c -k --sequesterRsrc --keepParent "${APP_BUNDLE}" "${ZIP_PATH}"
+    (cd "${ROOT_DIR}/build" && shasum -a 256 "${ZIP_NAME}" > "${CHECKSUMS_PATH}")
+
+    echo "Created ${ZIP_PATH} and ${CHECKSUMS_PATH}"
+fi
