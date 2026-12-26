@@ -1,22 +1,47 @@
 ---
 title: Getting started
-description: Build Wisp from source on macOS and add your first IMAP/SMTP account.
+description: Install Wisp on macOS (from a prebuilt release or from source) and add your first IMAP/SMTP account.
 order: 1
 ---
 
-This tutorial walks through building Wisp on macOS, launching the app bundle, and connecting your first IMAP/SMTP account.
+This tutorial walks through installing Wisp on macOS, launching the app, and connecting your first IMAP/SMTP account.
 
-Wisp is currently in v0.1 alpha. Expect rough edges.
+Wisp is currently in pre-1.0 alpha. Expect rough edges.
 
 ## Before you begin
 
 Make sure you have:
 
 - macOS 15 or later
-- Swift 6 toolchain (macOS Command Line Tools are enough; Xcode is not needed)
+- Apple Silicon (`arm64`) for prebuilt releases
+- Swift 6 toolchain only if building from source (macOS Command Line Tools are enough; Xcode is not needed)
 - An IMAP/SMTP account that accepts password login. Providers such as Gmail and iCloud need an app password. OAuth is not supported yet.
 
-## Build and run Wisp
+## Install a prebuilt release
+
+1. Open the [latest release](https://github.com/relevatist/wisp/releases/latest) on GitHub and download `Wisp-<version>-arm64.zip` and `SHA256SUMS.txt` into the same directory.
+2. Verify the SHA-256 checksum:
+
+```sh
+shasum -a 256 -c SHA256SUMS.txt
+```
+
+Confirm that the output ends with `OK`.
+
+3. Unzip `Wisp-<version>-arm64.zip` and drag `Wisp.app` to `/Applications` (replacing any previous copy if you are upgrading).
+4. Clear the macOS quarantine attribute:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Wisp.app
+```
+
+Prebuilt releases are signed ad hoc (no Developer ID notarization yet), so macOS blocks the app until you remove the quarantine attribute.
+
+5. Open `/Applications/Wisp.app`.
+
+## Build from source
+
+As an alternative to the prebuilt release, you can build `build/Wisp.app` locally:
 
 1. From the repository root, run the packaging script to build `build/Wisp.app`:
 

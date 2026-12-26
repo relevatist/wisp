@@ -6,6 +6,11 @@
 
 # Wisp
 
+[![Latest release](https://img.shields.io/github/v/release/relevatist/wisp)](https://github.com/relevatist/wisp/releases/latest)
+[![CI](https://github.com/relevatist/wisp/actions/workflows/ci.yml/badge.svg)](https://github.com/relevatist/wisp/actions/workflows/ci.yml)
+![Platform](https://img.shields.io/badge/macOS-15%2B%20%28Apple%20Silicon%29-black)
+[![License](https://img.shields.io/github/license/relevatist/wisp)](LICENSE)
+
 Wisp is a calm, keyboard-first IMAP/SMTP e-mail client for macOS.
 
 Website: [wisp.email](https://wisp.email)
@@ -14,15 +19,33 @@ Website: [wisp.email](https://wisp.email)
 - **Private by default:** remote images, styles, fonts, and trackers are blocked. JavaScript is always off.
 - **Keyboard-first:** single-key triage, `Cmd+K` command palette, `?` shortcut cheatsheet, custom keybindings.
 
-> Status: v0.1 alpha. Expect rough edges.
+> Status: pre-1.0 alpha. Expect rough edges.
 
 ## Requirements
 
 - macOS 15 or later
-- Swift 6 toolchain (macOS Command Line Tools are enough; Xcode is not needed)
+- Apple Silicon (`arm64`) for prebuilt releases
+- Swift 6 toolchain only if building from source (macOS Command Line Tools are enough; Xcode is not needed)
 - An IMAP/SMTP account that accepts password login. Providers such as Gmail and iCloud need an app password. OAuth is not supported yet.
 
-## Build and run
+## Install
+
+1. Open the [latest release](https://github.com/relevatist/wisp/releases/latest) and download `Wisp-<version>-arm64.zip` and `SHA256SUMS.txt` into the same directory.
+2. Verify the checksum:
+
+```sh
+shasum -a 256 -c SHA256SUMS.txt
+```
+
+3. Unzip `Wisp-<version>-arm64.zip`, drag `Wisp.app` to `/Applications` (replacing any prior copy), and clear the quarantine attribute:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Wisp.app
+```
+
+Prebuilt releases are signed ad hoc (no Developer ID notarization yet), so macOS requires clearing the quarantine attribute before the first launch.
+
+## Build from source
 
 ```sh
 ./scripts/package-app.sh          # debug build -> build/Wisp.app
@@ -89,7 +112,7 @@ When you open a message, Wisp blocks all remote content. If a message has remote
 
 ## Where Wisp stores data
 
-When running `build/Wisp.app`, macOS App Sandbox stores app data inside `~/Library/Containers/com.relevatist.wisp/Data/`:
+When running `Wisp.app`, macOS App Sandbox stores app data inside `~/Library/Containers/com.relevatist.wisp/Data/`:
 
 | Data | Location |
 | --- | --- |
