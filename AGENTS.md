@@ -42,6 +42,7 @@ Repository rules and workflows for Wisp.
 ## Documentation
 
 - `README.md` is the entry point: overview, build, first use, shortcuts, data locations, troubleshooting. Keep it current when behavior changes.
+- `ROADMAP.md` tracks planned post-v0.1 milestones, scope, and non-goals. Keep it current when milestones ship or priorities change.
 - Put documentation that does not fit in the README under `docs/`, organized by the Diataxis framework (https://diataxis.fr/):
   - `docs/tutorials/`: learning-oriented lessons for new users.
   - `docs/how-to/`: task-oriented guides for specific goals.
