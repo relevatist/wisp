@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
 ### Added
 
 - Built-in provider presets (Gmail, iCloud Mail, Fastmail, Yahoo Mail, Proton Mail Bridge) with a **Provider** menu (`Auto-detect`, built-in presets, `Custom`) in the Add Account sheet.
